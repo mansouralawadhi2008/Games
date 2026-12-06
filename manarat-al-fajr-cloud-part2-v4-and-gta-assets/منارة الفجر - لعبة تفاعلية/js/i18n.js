@@ -1,0 +1,115 @@
+(function (global) {
+  'use strict';
+
+  const STRINGS = {
+    ar: {
+      title: 'منارة الفجر: ملحمة القوافل والحياة',
+      subtitle: 'عالم تاريخي قديم • قرارات متشعبة • 20 نهاية • تجارة وقوافل • حفظ القرآن • قتال 2D',
+      installBanner: '📱 ثبّت اللعبة كتطبيق على جوالك للعب بدون إنترنت',
+      installBtn: 'تحميل / تثبيت التطبيق',
+      installInfo: 'لتثبيت اللعبة على الأندرويد أو الآيفون: افتح قائمة المتصفح واختر «إضافة إلى الشاشة الرئيسية / Install App».',
+      enterName: 'اسم الشخصية',
+      defaultHeroName: 'سالم',
+      chooseHero: 'اختر شخصيتك (لكل شخصية صفاتها الثابتة):',
+      chooseMode: 'اختر طور اللعب:',
+      startAdventure: 'ابدأ الرحلة الآن',
+      continueAdventure: 'متابعة الرحلة المحفوظة',
+      resetSave: 'حفظ جديد',
+      langSwitch: 'English',
+      ageLabel: 'العمر',
+      dayLabel: 'اليوم',
+      timeRule: 'نظام الزمن: كل جولة عمل أو سفر = 30 يوماً، وكل 360 يوماً = +1 سنة من العمر',
+      stageYouth: 'النشأة (12-22)',
+      stagePrime: 'النضج (23-45)',
+      stageElder: 'الشيخوخة (46+)',
+      hp: 'الصحة',
+      money: 'الدينار',
+      reputation: 'السمعة',
+      quran: 'الحفظ',
+      questTitle: 'المهمة الحالية',
+      weatherClear: 'صحو',
+      weatherRain: 'أمطار',
+      weatherDust: 'عاصفة غبار',
+      weatherWind: 'رياح',
+      timeDawn: 'فجر',
+      timeDay: 'نهار',
+      timeSunset: 'غروب',
+      timeNight: 'ليل',
+      atkBtn: '⚔️ ضربة (Space)',
+      blkBtn: '🛡️ صدّ (Shift)',
+      dashBtn: '💨 اندفاع (E)',
+      navTravel: '🗺️ السفر والمدن',
+      navTrade: '🏪 المتاجر والقوافل',
+      navSkills: '🛠️ المهارات والمهن',
+      navNpc: '🤝 العلاقات والمكائد',
+      navQuran: '📖 حلقة القرآن',
+      navEndings: '📜 سجل النهايات (20)',
+      close: 'إغلاق',
+      mute: '🔇 صامت',
+      soundOn: '🔊 صوت',
+      nextDay: 'تقدم 30 يوماً (+أرباح)',
+      interactHint: 'تحرك بالأسهم أو WASD واقترب من المباني والشخصيات للتفاعل'
+    },
+    en: {
+      title: 'Manarat Al-Fajr: Caravan & Life Saga',
+      subtitle: 'Ancient Historic World • Branching Choices • 20 Endings • Trade & Caravans • Quran • 2D Combat',
+      installBanner: '📱 Install as a mobile app to play offline anytime',
+      installBtn: 'Install App',
+      installInfo: 'To install on Android or iOS: open your browser menu and tap "Install App" or "Add to Home Screen".',
+      enterName: 'Character Name',
+      defaultHeroName: 'Salem',
+      chooseHero: 'Choose your hero (each has fixed realistic traits):',
+      chooseMode: 'Choose Game Mode:',
+      startAdventure: 'Start Journey',
+      continueAdventure: 'Continue Saved Game',
+      resetSave: 'New Save',
+      langSwitch: 'العربية',
+      ageLabel: 'Age',
+      dayLabel: 'Day',
+      timeRule: 'Time Rule: 1 action/travel round = 30 days | 360 days = +1 year of age',
+      stageYouth: 'Youth (12-22)',
+      stagePrime: 'Prime (23-45)',
+      stageElder: 'Elder (46+)',
+      hp: 'Health',
+      money: 'Dinars',
+      reputation: 'Reputation',
+      quran: 'Quran',
+      questTitle: 'Active Quest',
+      weatherClear: 'Clear',
+      weatherRain: 'Rain',
+      weatherDust: 'Dust Storm',
+      weatherWind: 'Windy',
+      timeDawn: 'Dawn',
+      timeDay: 'Day',
+      timeSunset: 'Sunset',
+      timeNight: 'Night',
+      atkBtn: '⚔️ Strike (Space)',
+      blkBtn: '🛡️ Block (Shift)',
+      dashBtn: '💨 Dash (E)',
+      navTravel: '🗺️ Cities & Ports',
+      navTrade: '🏪 Shops & Caravans',
+      navSkills: '🛠️ Skills & Crafts',
+      navNpc: '🤝 NPCs & Plots',
+      navQuran: '📖 Quran Circle',
+      navEndings: '📜 Endings (20)',
+      close: 'Close',
+      mute: '🔇 Muted',
+      soundOn: '🔊 Sound',
+      nextDay: 'Advance 30 Days',
+      interactHint: 'Move with Arrows/WASD or D-Pad and approach buildings or NPCs'
+    }
+  };
+
+  global.I18N = {
+    lang: 'ar',
+    t(key) {
+      return (STRINGS[this.lang] && STRINGS[this.lang][key]) || STRINGS.ar[key] || key;
+    },
+    toggle() {
+      this.lang = this.lang === 'ar' ? 'en' : 'ar';
+      document.documentElement.lang = this.lang;
+      document.documentElement.dir = this.lang === 'ar' ? 'rtl' : 'ltr';
+      return this.lang;
+    }
+  };
+})(window);

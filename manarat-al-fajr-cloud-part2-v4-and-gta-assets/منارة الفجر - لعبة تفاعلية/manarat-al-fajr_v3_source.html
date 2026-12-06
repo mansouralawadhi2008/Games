@@ -1,0 +1,2907 @@
+﻿<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>منارة الفجر: حكاية الواحة المفقودة</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    :root {
+      --bg-night: #0b1021;
+      --bg-panel: #131b33;
+      --bg-card: #1a2442;
+      --gold: #e8b85b;
+      --gold-dim: #b58835;
+      --parchment: #f4ead5;
+      --parchment-dark: #dfd0b0;
+      --emerald: #2ea87e;
+      --crimson: #d9534f;
+    }
+
+
+    * {
+      box-sizing: border-box;
+    }
+
+
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', Tahoma, 'Noto Sans Arabic', Arial, sans-serif;
+      background-color: var(--bg-night);
+      color: #f3efe6;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+
+    .gold-border {
+      border: 1px solid rgba(232, 184, 91, 0.35);
+    }
+
+
+    .parchment-card {
+      background: linear-gradient(145deg, #f7eedb 0%, #e7d7b6 100%);
+      color: #2b2113;
+      border: 2px solid #b58835;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+
+
+    .scene-bg {
+      background-size: cover;
+      background-position: center;
+      position: relative;
+    }
+
+
+    .scene-overlay {
+      background: linear-gradient(180deg, rgba(11, 16, 33, 0.72) 0%, rgba(11, 16, 33, 0.92) 100%);
+    }
+
+
+    .meter-fill {
+      transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.3s ease;
+    }
+
+
+    .btn-primary {
+      background: linear-gradient(135deg, #e8b85b 0%, #c98f2e 100%);
+      color: #141829;
+      font-weight: 700;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 18px rgba(232, 184, 91, 0.35);
+    }
+
+
+    .btn-primary:active {
+      transform: translateY(0);
+    }
+
+
+    .concept-tile {
+      transition: all 0.2s ease;
+      cursor: pointer;
+      user-select: none;
+    }
+
+
+    .concept-tile.selected {
+      background-color: #e8b85b !important;
+      color: #141829 !important;
+      border-color: #fff3d1 !important;
+      transform: scale(1.03);
+    }
+
+
+    .concept-tile.solved {
+      opacity: 0.55;
+      cursor: default;
+      pointer-events: none;
+    }
+
+
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+
+    .animate-in {
+      animation: fadeSlideUp 0.3s ease forwards;
+    }
+  </style>
+</head>
+<body class="antialiased">
+  <div id="app" class="min-h-screen flex flex-col"></div>
+
+
+  <!-- Toast Container -->
+  <div id="toast-box" class="fixed bottom-5 left-5 z-50 flex flex-col gap-2 max-w-xs pointer-events-none"></div>
+
+
+  <script>
+    (function () {
+      'use strict';
+
+
+      // ==========================================
+      // 1. ASSETS (Inlined automatically in build)
+      // ==========================================
+      const ASSETS = {
+        hero: 'user_uploaded_files/ttl=63d/tool_generated/watermarked_img_8032229677512102644.jpg',
+        scholar: 'user_uploaded_files/ttl=63d/tool_generated/watermarked_img_539199384013617928.jpg',
+        merchant: 'user_uploaded_files/ttl=63d/tool_generated/watermarked_img_14597490165112916841.jpg',
+        bgOasis: 'user_uploaded_files/ttl=63d/tool_generated/watermarked_img_7591069489704448587.jpg',
+        bgDiwan: 'user_uploaded_files/ttl=63d/tool_generated/watermarked_img_16618110021425680493.jpg',
+        bgLibrary: 'user_uploaded_files/ttl=63d/tool_generated/watermarked_img_9446338869215720871.jpg'
+      };
+
+
+      // ==========================================
+      // 2. SOUND ENGINE (Web Audio API)
+      // ==========================================
+      const Sound = {
+        ctx: null,
+        muted: false,
+        init() {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) this.ctx = new AudioCtx();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+        },
+        play(type) {
+          if (this.muted) return;
+          this.init();
+          if (!this.ctx) return;
+          try {
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+
+
+            if (type === 'click') {
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(520, now);
+              osc.frequency.exponentialRampToValueAtTime(340, now + 0.06);
+              gain.gain.setValueAtTime(0.08, now);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+              osc.start(now);
+              osc.stop(now + 0.07);
+            } else if (type === 'success') {
+              osc.type = 'triangle';
+              osc.frequency.setValueAtTime(440, now);
+              osc.frequency.setValueAtTime(554.37, now + 0.08);
+              osc.frequency.setValueAtTime(659.25, now + 0.16);
+              gain.gain.setValueAtTime(0.11, now);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+              osc.start(now);
+              osc.stop(now + 0.35);
+            } else if (type === 'error') {
+              osc.type = 'sawtooth';
+              osc.frequency.setValueAtTime(220, now);
+              osc.frequency.linearRampToValueAtTime(140, now + 0.22);
+              gain.gain.setValueAtTime(0.08, now);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+              osc.start(now);
+              osc.stop(now + 0.25);
+            } else if (type === 'loop') {
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(330, now);
+              osc.frequency.exponentialRampToValueAtTime(196, now + 0.45);
+              gain.gain.setValueAtTime(0.12, now);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+              osc.start(now);
+              osc.stop(now + 0.5);
+            }
+          } catch (e) {}
+        }
+      };
+
+
+      // ==========================================
+      // 3. GAME DATA (Chapters 1, 2, 3)
+      // ==========================================
+      const CH1_CARDS = [
+        {
+          id: 'c1_gate',
+          speaker: 'حارس البوابة القديمة',
+          avatar: ASSETS.hero,
+          text: 'قافلة من التجار وصلت قبل الغروب تطلب دخول الواحة، لكن بعض أختامهم مبللة بالماء ومطموسة. هل تأذن لهم بالدخول فوراً أم تفتش بضاعتهم أولاً؟',
+          rightLabel: 'تفتيش البضاعة أولاً',
+          rightEffects: { justice: 10, supplies: -5, trust: -5, integrity: 12 },
+          rightFeedback: 'اكتشفت كيسين من الحبوب الفاسدة مخبأة في الخلف! حزمتك حفظت أمانة السوق رغم تذمر القافلة.',
+          leftLabel: 'إدخالهم فوراً إكراماً للضيف',
+          leftEffects: { justice: -10, supplies: 8, trust: 10, integrity: -12 },
+          leftFeedback: 'فرحت القافلة بسرعة الدخول، لكن تسربت بضاعة مغشوشة إلى السوق لاحقاً.',
+          memoryTip: 'التحقق من البضائع عند البوابات يمنع الغش التجاري قبل انتشاره.'
+        },
+        {
+          id: 'c1_well',
+          speaker: 'عجوز من أهل الواحة',
+          avatar: ASSETS.scholar,
+          text: 'البئر الرئيسي جفّ تماماً، ولديّ بئر صغيرة في بستاني يكفي لعشرة أيام. هل نفتح بئري للجميع مجاناً أم نوزعه بالحصص العادلة؟',
+          rightLabel: 'توزيعه بالحصص العادلة',
+          rightEffects: { justice: 12, supplies: 10, trust: 5, integrity: 8 },
+          rightFeedback: 'نظام الحصص ضمن بقاء الماء حتى الفجر ومنع التزاحم والاحتكار.',
+          leftLabel: 'فتحه دون قيود للجميع',
+          leftEffects: { justice: -5, supplies: -18, trust: 12, integrity: 0 },
+          leftFeedback: 'أحب الناس كرمك، لكن الماء استُهلك بسرعة كبيرة ونقص الزاد!',
+          memoryTip: 'في أوقات الشدة، التوزيع العادل للموارد يحفظ بقاء الجماعة.'
+        },
+        {
+          id: 'c1_merchant_bribe',
+          speaker: 'التاجر الغامض',
+          avatar: ASSETS.merchant,
+          text: 'يا أمين الواحة، أقدم لك صرة من الدنانير لترميم المنارة بشرط أن تغض الطرف عن فحص موازين دكاني هذه الليلة فقط.',
+          rightLabel: 'رفض المال وفحص الدكان',
+          rightEffects: { justice: 15, supplies: -5, trust: 10, integrity: 15 },
+          rightFeedback: 'موقف صارم! رفضت الرشوة وحفظت هيبة الديوان.',
+          leftLabel: 'قبول المال للمصلحة العامة',
+          leftEffects: { justice: -20, supplies: 15, trust: -15, integrity: -22 },
+          leftFeedback: 'تسرب الخبر بين الناس فاهتزت ثقتهم في أمانتك وفسد الميزان!',
+          memoryTip: 'لا تُبرّر الغاية النبيلة قبول الرشوة أو التغاضي عن الغش.'
+        },
+        {
+          id: 'c1_lost_scroll',
+          speaker: 'تلميذ من بيت الحكمة',
+          avatar: ASSETS.scholar,
+          text: 'وجدنا قصاصة من مخطوطة الشيخ المنصور ملقاة قرب البئر، وعليها تحذير من «نجم الصبح». هل نعلن للناس ما وجدناه أم نتحقق سراً في المكتبة؟',
+          rightLabel: 'التحقق سراً في المكتبة',
+          rightEffects: { justice: 5, supplies: 0, trust: 8, integrity: 10 },
+          rightFeedback: 'تصرفت بحكمة ومنعت إثارة الذعر قبل التحقق من صحة المخطوطة.',
+          leftLabel: 'إعلان التحذير في الساحة',
+          leftEffects: { justice: 0, supplies: -10, trust: -14, integrity: 0 },
+          leftFeedback: 'عمّ القلق في السوق وتدافع الناس لتخزين الطعام دون داعٍ.',
+          memoryTip: 'التثبت من الأخبار قبل نشرها يحمي استقرار المجتمع.'
+        }
+      ];
+
+
+      const CH2_CASES = [
+        {
+          id: 'case_1',
+          title: 'القضية الأولى: عقد التمر المؤجّل',
+          defendant: 'التاجر الغامض (أبو راشد)',
+          avatar: ASSETS.merchant,
+          documentText: '«أبيعك الآن مائة صاعٍ من التمر الحاضر، على أن تردّها لي بعد شهرٍ مائةً وعشرين صاعاً من نفس الصنف والجودة.»',
+          witnessNote: 'شاهد السوق: الصنفان متطابقان (تمر بتمر)، والزيادة مشروطة فقط بسبب تأجيل السداد شهراً.',
+          question: 'ما التناقض أو المخالفة في هذا العقد؟',
+          options: [
+            { text: 'العقد سليم لأن الطرفين تراضيا على الزيادة', correct: false, explain: 'التراضي لا يُجيز اشتراط زيادة في مبادلة الطعام بالطعام من نفس الجنس مع التأجيل (ربا الفضل والنسيئة).' },
+            { text: 'مخالفة: اشتراط زيادة عند مبادلة التمر بمثله مع التأجيل', correct: true, explain: 'أحسنت! بيع الطعام من نفس الجنس بجنسه يشترط فيه التماثل والتقابض الفوري.' },
+            { text: 'المخالفة فقط في أن الكمية كبيرة على السوق', correct: false, explain: 'حجم الكمية ليس هو العلة، بل الزيادة المشروطة مقابل الأجل في صنف ربوي.' }
+          ],
+          reward: { justice: 12, integrity: 12, score: 120 },
+          penalty: { justice: -10, integrity: -10 }
+        },
+        {
+          id: 'case_2',
+          title: 'القضية الثانية: ميزان الزعفران المزدوج',
+          defendant: 'بائع العطارة في الزقاق الشرقي',
+          avatar: ASSETS.merchant,
+          documentText: 'سجل الديوان: يشتري البائع بصنجة وزنها «105 دراهم»، ويبيع للناس بصنجة أخرى مختومة بختم باهت وزنها الحقيقي «90 درهماً» فقط!',
+          witnessNote: 'يدّعي البائع أن الميزان تأثر برطوبة الليل وأن الفارق لا يُذكر.',
+          question: 'ما الحكم العادل بعد مطابقة الأوزان؟',
+          options: [
+            { text: 'مصادرة الصنجة المغشوشة وتعويض المتضررين وإلزامه بميزان موحّد', correct: true, explain: 'حكم عادل يطبق مبدأ «أوفوا الكيل والميزان بالقسط» ويرد الحقوق.' },
+            { text: 'الاكتفاء بتحذيره شفهياً لأن الفارق بسيط', correct: false, explain: 'التطفيف في الميزان ظلم مستمر للناس ولا يكفي فيه التحذير مع ثبوت وجود صنجتين مختلفتين.' },
+            { text: 'إغلاق السوق كله حتى الصباح', correct: false, explain: 'معاقبة كل التجار الأبرياء بذنب تاجر واحد تخالف العدل.' }
+          ],
+          reward: { justice: 15, trust: 10, score: 150 },
+          penalty: { justice: -12, trust: -10 }
+        },
+        {
+          id: 'case_3',
+          title: 'القضية الثالثة: الشكوى الكيدية والختم المقلوب',
+          defendant: 'نزاع بين خياط وحداد',
+          avatar: ASSETS.hero,
+          documentText: 'ورقة شكوى تحمل ختم القاضي المؤرخ في «12 ربيع الأول»، لكن الختم مطبوع بالمقلوب، والورقة تتهم الحداد بسرقة قماشٍ قبل أن يصل القماش أصلاً إلى الواحة بـ 3 أيام!',
+          witnessNote: 'تاريخ وصول قافلة الأقمشة المسجل في دفتر البوابة هو «15 ربيع الأول».',
+          question: 'كيف تحسم هذه القضية؟',
+          options: [
+            { text: 'إدانة الحداد بناءً على وجود ختم القاضي', correct: false, explain: 'الختم وحده لا يكفي مع وجود تناقض زمني واضح وتزوير في طباعة الختم.' },
+            { text: 'رد الدعوى وكشف التزوير لأن تاريخ السرقة يسبق وصول القافلة', correct: true, explain: 'فطنة المحقق! التناقض التاريخي مع الختم المقلوب يثبت كيدية الشكوى وتزويرها.' },
+            { text: 'تغريم الحداد والخياط معاً لتضييع الوقت', correct: false, explain: 'لا يجوز معاقبة المظلوم مع الظالم دون بينة.' }
+          ],
+          reward: { justice: 15, integrity: 15, score: 180 },
+          penalty: { justice: -15, trust: -8 }
+        }
+      ];
+
+
+      const CH3_CONCEPTS = {
+        groups: [
+          {
+            id: 'g_pillars',
+            title: 'أركان المعاملات العادلة',
+            color: 'bg-emerald-900/70 border-emerald-400 text-emerald-100',
+            items: ['الوفاء بالعقود', 'إيفاء الميزان', 'الصدق في البيان', 'الشفافية في العيوب']
+          },
+          {
+            id: 'g_wisdom',
+            title: 'أدوات بيت الحكمة',
+            color: 'bg-amber-900/70 border-amber-400 text-amber-100',
+            items: ['الإسطرلاب', 'المخطوطة', 'خريطة النجوم', 'المحبرة']
+          },
+          {
+            id: 'g_oasis',
+            title: 'مقومات عمارة الواحة',
+            color: 'bg-sky-900/70 border-sky-400 text-sky-100',
+            items: ['الوقف الخيري', 'البئر العام', 'المسجد الجامع', 'سوق الأمانة']
+          }
+        ]
+      };
+
+
+      const CH3_TEXT_FILL = {
+        title: 'الوصية الأخيرة للشيخ المنصور',
+        prompt: 'أكمل الكلمات الممسوحة من مخطوطة الإسطرلاب لتفعيل آلية فتح البئر:',
+        segments: [
+          { type: 'text', value: '«اعلم يا أمين الواحة أن الماء لا يعود بالكنز، بل بـ ' },
+          { type: 'blank', id: 'b1', answer: 'العدل' },
+          { type: 'text', value: ' في الميزان، وحفظ ' },
+          { type: 'blank', id: 'b2', answer: 'الأمانة' },
+          { type: 'text', value: ' في القول والعمل، وإحياء ' },
+          { type: 'blank', id: 'b3', answer: 'الوقف' },
+          { type: 'text', value: ' لمنفعة الناس.»' }
+        ],
+        wordBank: ['العدل', 'الاحتكار', 'الأمانة', 'الوقف', 'التسرع', 'الكتمان']
+      };
+
+
+      
+      const CH5_BLITZ_QUESTIONS = [
+        { q: 'ما القاعدة الأساسية في بيع الطعام بالطعام من نفس الجنس؟', opts: ['التماثل والتقابض الفوري', 'التأجيل مع الزيادة', 'البيع بالوزن التقديري'], a: 0 },
+        { q: 'ما اسم الديوان المسؤول عن مراقبة الأسواق والموازين؟', opts: ['ديوان الخراج', 'ديوان الحِسبة', 'ديوان الرسائل'], a: 1 },
+        { q: 'أي الأداة الفلكية استُخدمت في بيت الحكمة لتحديد المواقيت؟', opts: ['الإسطرلاب', 'المرساة', 'المنجنيق'], a: 0 },
+        { q: 'الوقف الخيري يعني:', opts: ['حبس الأصل وتسبيل المنفعة للناس', 'احتكار البضائع حتى يرتفع سعرها', 'إقراض المال بفائدة'], a: 0 },
+        { q: 'عند تعارض ختمين في وثيقة واحدة وتناقض التاريخ، ماذا نفعل؟', opts: ['نعتمد الختم الأحدث شكلاً', 'نتحقق من القرائن الزمنية ونرد التزوير', 'نغرم الطرفين'], a: 1 },
+        { q: 'في أوقات شح الماء بالواحة، التصرف الأعدل هو:', opts: ['توزيعه بالحصص العادلة', 'تركه لمن يصل أولاً فقط', 'إغلاق البئر عن الجميع'], a: 0 },
+        { q: 'من أركان المعاملات العادلة في الإسلام:', opts: ['بيان العيوب والصدق', 'إخفاء عيب السلعة', 'تطفيف الميزان'], a: 0 }
+      ];
+
+
+      const CH5_COUNCIL_QUESTIONS = [
+        { q: 'تاجر باع تمراً جيداً وخلط أسفله تمراً رديئاً، ما الحكم؟', opts: ['غش محرم يرد به البيع', 'بيع جائز ما دام الأعلى جيداً'], a: 0 },
+        { q: 'ما فائدة مختبر الذاكرة في الحلقة الزمنية؟', opts: ['حفظ الدروس والأخطاء لتجنبها لاحقاً', 'إلغاء النقاط المكتسبة'], a: 0 },
+        { q: 'أي بناء في الواحة يضمن استمرار الصدقة الجارية؟', opts: ['الوقف الخيري', 'مخزن الاحتكار'], a: 0 },
+        { q: 'إيفاء الكيل والميزان يؤدي إلى:', opts: ['البركة وثقة السوق', 'نقص أرباح التاجر الحلال'], a: 0 },
+        { q: 'إذا وصلت شائعة مقلقة للسوق قبل الفجر، ما الأولى؟', opts: ['التثبت من مصدرها بهدوء', 'نشرها فوراً لإخافة الناس'], a: 0 },
+        { q: 'الجمع بين العلم والعدل في إدارة المدينة يحقق:', opts: ['عمارة الواحة واستقرارها', 'اضطراب الموازين'], a: 0 }
+      ];
+
+
+      
+      // ==========================================
+      // RPG LIFE-SIM DATA (v3.0)
+      // ==========================================
+      const RPG_MODS = [
+        {
+          id: 'classic_oasis',
+          name: 'مود الواحة القديمة',
+          desc: 'قافلة وعربة خشبية، عملة الدينار، ومواجهة قطاع الطرق في الصحراء.',
+          vehicleName: 'عربة القافلة',
+          vehicleIcon: '🐪',
+          currency: 'دينار',
+          enemySpeed: 1.35,
+          priceVolatility: 1.0
+        },
+        {
+          id: 'modern_city',
+          name: 'مود المدينة الكلاسيكية',
+          desc: 'سيارة قديمة قابلة للتطوير، عملة الريال، ومواجهة عصابات الاحتيال.',
+          vehicleName: 'السيارة الكلاسيكية',
+          vehicleIcon: '🚗',
+          currency: 'ريال',
+          enemySpeed: 1.55,
+          priceVolatility: 1.25
+        },
+        {
+          id: 'hardcore_trials',
+          name: 'مود التحدي والمغامرة',
+          desc: 'أشرار أسرع، تقلبات سوق حادة، ومكافآت مضاعفة لكل جولة.',
+          vehicleName: 'المركبة المدرعة',
+          vehicleIcon: '🚙',
+          currency: 'دينار',
+          enemySpeed: 1.95,
+          priceVolatility: 1.5
+        }
+      ];
+
+
+      const RPG_GOODS = [
+        { id: 'dates', name: 'تمور فاخرة', basePrice: 20, icon: '🌴' },
+        { id: 'books', name: 'مخطوطات وكتب', basePrice: 45, icon: '📚' },
+        { id: 'perfume', name: 'مسك وعطور', basePrice: 70, icon: '🏺' },
+        { id: 'tools', name: 'أدوات صناعة', basePrice: 95, icon: '🛠️' }
+      ];
+
+
+      const RPG_QURAN_TASKS = [
+        { surah: 'سورة العصر', prompt: 'أكمل: «إِلَّا الَّذِينَ آمَنُوا وَعَمِلُوا الصَّالِحَاتِ وَتَوَاصَوْا بِالْحَقِّ وَتَوَاصَوْا بِـ...»', opts: ['الصَّبْرِ', 'الْمَالِ', 'السَّفَرِ'], a: 0 },
+        { surah: 'سورة الإخلاص', prompt: 'أكمل: «قُلْ هُوَ اللَّهُ أَحَدٌ • اللَّهُ ...»', opts: ['الْغَفُورُ', 'الصَّمَدُ', 'الْكَرِيمُ'], a: 1 },
+        { surah: 'سورة الفلق', prompt: 'أكمل: «قُلْ أَعُوذُ بِرَبِّ ...»', opts: ['النَّاسِ', 'الْفَلَقِ', 'الْعَالَمِينَ'], a: 1 },
+        { surah: 'سورة الكوثر', prompt: 'أكمل: «إِنَّا أَعْطَيْنَاكَ الْكَوْثَرَ • فَصَلِّ لِرَبِّكَ وَ...»', opts: ['اصْبِرْ', 'انْحَرْ', 'اسْتَغْفِرْ'], a: 1 },
+        { surah: 'سورة النصر', prompt: 'أكمل: «إِذَا جَاءَ نَصْرُ اللَّهِ وَ...»', opts: ['الْفَتْحُ', 'الْبَرَكَةُ', 'النُّورُ'], a: 0 }
+      ];
+
+
+      const RPG_NPCS = [
+        { name: 'الشيخ المنصور (المعلم)', role: 'حفظ القرآن والحكمة', msg: 'يا بني، اجمع بين طلب الرزق وحفظ كتاب الله؛ فكل آية تحفظها تزيدك ثباتاً وبركة في تجارتك.' },
+        { name: 'التاجر سالم (شريك السوق)', role: 'أخبار التجارة', msg: 'اشترِ البضائع حين يرخص سعرها في هذه الجولة، وبعها في الجولة التالية عند ارتفاع الطلب!' },
+        { name: 'حارس الدرب', role: 'تحذير من الأشرار', msg: 'احذر من الأشرار في الساحة! استخدم زر الصد والمواجهة (أو مسافة Space) لهزيمتهم وحماية مالك.' }
+      ];
+
+
+      // ==========================================
+      // 4. STATE MANAGEMENT
+      // ==========================================
+      const STORAGE_KEY = 'manarat_al_fajr_v1';
+
+
+      function defaultState() {
+        return {
+          screen: 'intro', // intro | map | ch1 | ch2 | ch3 | memory | ending
+          loopCount: 1,
+          minutesLeft: 180,
+          score: 0,
+          meters: {
+            justice: 50,
+            supplies: 50,
+            trust: 50,
+            integrity: 50
+          },
+          progress: {
+            ch1Done: false,
+            ch2Done: false,
+            ch3Done: false,
+            ch4Done: false,
+            ch5Done: false
+          },
+          ch4Built: [],
+          ch5Mode: 'menu', // menu | blitz | council
+          ch5BlitzIndex: 0,
+          ch5BlitzTime: 60,
+          ch5BlitzCombo: 0,
+          ch5BlitzScore: 0,
+          ch5BlitzFinished: false,
+          ch5CouncilIndex: 0,
+          ch5CouncilTurn: 1,
+          ch5CouncilP1: 0,
+          ch5CouncilP2: 0,
+          ch5CouncilFinished: false,
+          rpg: {
+            modId: 'classic_oasis',
+            round: 1,
+            age: 10,
+            stageName: 'النشأة',
+            health: 100,
+            maxHealth: 100,
+            money: 60,
+            quranCount: 0,
+            reputation: 10,
+            attackPower: 1,
+            vehicleLevel: 1,
+            inVehicle: false,
+            shopLevel: 0,
+            inventory: { dates: 0, books: 0, perfume: 0, tools: 0 },
+            marketPrices: { dates: 20, books: 45, perfume: 70, tools: 95 },
+            modal: null, // null | 'market' | 'quran' | 'social' | 'mods'
+            quranIdx: 0,
+            npcIdx: 0,
+            enemiesDefeated: 0,
+            deceased: false
+          },
+          ch1Index: 0,
+          ch1LastFeedback: null,
+          ch2Index: 0,
+          ch2LastResult: null,
+          ch3Stage: 'concepts', // concepts | fill
+          ch3SolvedGroups: [],
+          ch3SelectedTiles: [],
+          ch3TileOrder: [],
+          ch3FillAnswers: { b1: '', b2: '', b3: '' },
+          mistakes: [],
+          collapseReason: null
+        };
+      }
+
+
+      let state = loadState();
+
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            return Object.assign(defaultState(), parsed);
+          }
+        } catch (e) {}
+        return defaultState();
+      }
+
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {}
+      }
+
+
+      function shuffleArray(arr) {
+        const copy = arr.slice();
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+      }
+
+
+      function initCh3Tiles() {
+        if (!state.ch3TileOrder || state.ch3TileOrder.length === 0) {
+          const all = [];
+          CH3_CONCEPTS.groups.forEach((g) => {
+            g.items.forEach((item) => {
+              all.push({ text: item, groupId: g.id });
+            });
+          });
+          state.ch3TileOrder = shuffleArray(all);
+        }
+      }
+
+
+      function showToast(msg, tone) {
+        const box = document.getElementById('toast-box');
+        if (!box) return;
+        const el = document.createElement('div');
+        const bg =
+          tone === 'error'
+            ? 'bg-red-900/95 border-red-400 text-red-50'
+            : tone === 'success'
+            ? 'bg-emerald-900/95 border-emerald-400 text-emerald-50'
+            : 'bg-slate-900/95 border-amber-400 text-amber-50';
+        el.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-lg text-sm font-medium animate-in ${bg}`;
+        el.textContent = msg;
+        box.appendChild(el);
+        setTimeout(() => {
+          el.remove();
+        }, 3200);
+      }
+
+
+      function formatMinutes(mins) {
+        const m = Math.max(0, mins);
+        const h = Math.floor(m / 60);
+        const rem = m % 60;
+        return `${String(h).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
+      }
+
+
+      function applyEffects(effects) {
+        const keys = ['justice', 'supplies', 'trust', 'integrity'];
+        keys.forEach((k) => {
+          if (typeof effects[k] === 'number') {
+            state.meters[k] = Math.max(0, Math.min(100, state.meters[k] + effects[k]));
+          }
+        });
+        return checkLoopCollapse();
+      }
+
+
+      function checkLoopCollapse() {
+        const names = {
+          justice: 'العدل',
+          supplies: 'الزاد',
+          trust: 'ثقة الناس',
+          integrity: 'الأمانة'
+        };
+        for (const [k, val] of Object.entries(state.meters)) {
+          if (val <= 0) {
+            triggerTimeLoop(`انهار ميزان «${names[k]}» تماماً واضطربت الواحة قبل الفجر!`);
+            return true;
+          }
+        }
+        if (state.minutesLeft <= 0 && !(state.progress.ch1Done && state.progress.ch2Done && state.progress.ch3Done && state.progress.ch4Done && state.progress.ch5Done)) {
+          triggerTimeLoop('أذّن الفجر قبل أن تكمل استعادة توازن الواحة!');
+          return true;
+        }
+        return false;
+      }
+
+
+      function triggerTimeLoop(reason) {
+        Sound.play('loop');
+        state.collapseReason = reason;
+        state.loopCount += 1;
+        state.minutesLeft = 180;
+        state.meters = { justice: 50, supplies: 50, trust: 50, integrity: 50 };
+        state.ch1Index = 0;
+        state.ch1LastFeedback = null;
+        state.ch2Index = 0;
+        state.ch2LastResult = null;
+        state.progress = { ch1Done: false, ch2Done: false, ch3Done: false, ch4Done: false, ch5Done: false }; state.ch4Built = [];
+        state.screen = 'map';
+        saveState();
+      }
+
+
+      function recordMistake(id, title, detail) {
+        const exists = state.mistakes.find((m) => m.id === id);
+        if (!exists) {
+          state.mistakes.push({ id, title, detail, solved: false });
+        }
+      }
+
+
+      // ==========================================
+      // 5. RENDERING
+      // ==========================================
+      function renderHUD() {
+        const meterMeta = [
+          { key: 'justice', label: 'العدل', icon: '⚖️' },
+          { key: 'supplies', label: 'الزاد', icon: '🌾' },
+          { key: 'trust', label: 'الثقة', icon: '🤝' },
+          { key: 'integrity', label: 'الأمانة', icon: '🔑' }
+        ];
+
+
+        const metersHtml = meterMeta
+          .map((m) => {
+            const val = state.meters[m.key];
+            const barColor =
+              val <= 20 ? 'bg-red-500' : val >= 75 ? 'bg-emerald-400' : 'bg-amber-400';
+            return `
+              <div class="flex-1 min-w-[75px]">
+                <div class="flex justify-between text-xs mb-1 text-amber-100/90">
+                  <span>${m.icon} ${m.label}</span>
+                  <span class="font-bold">${val}%</span>
+                </div>
+                <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden border border-white/10">
+                  <div class="meter-fill h-full ${barColor}" style="width: ${val}%"></div>
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+
+
+        return `
+          <header class="sticky top-0 z-40 bg-[#0d1328]/95 backdrop-blur border-b border-amber-500/25 px-3 sm:px-6 py-2.5">
+            <div class="max-w-5xl mx-auto flex flex-col gap-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                  <button data-nav="map" class="text-base sm:text-lg font-extrabold text-amber-300 hover:text-amber-200 transition">
+                    منارة الفجر
+                  </button>
+                  <span class="text-xs px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/30">
+                    الدورة #${state.loopCount}
+                  </span>
+                  <span class="text-xs px-2.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-200 border border-indigo-400/30">
+                    ⏳ للفجر: ${formatMinutes(state.minutesLeft)}
+                  </span>
+                  <span class="text-xs px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-400/30">
+                    ★ ${state.score}
+                  </span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button data-nav="map" class="text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-white/10">
+                    خريطة القصة
+                  </button>
+                  <button data-nav="rpg" class="text-xs px-3 py-1.5 rounded-lg bg-emerald-700/80 hover:bg-emerald-600 border border-emerald-400/30 font-bold text-white">
+                    🌍 رحلة العمر 2D
+                  </button>
+                  <button data-nav="memory" class="text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-white/10">
+                    مختبر الذاكرة (${state.mistakes.length})
+                  </button>
+                  <button id="mute-btn" class="text-xs px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-white/10" title="تبديل الصوت">
+                    ${Sound.muted ? '🔇 صامت' : '🔊 صوت'}
+                  </button>
+                </div>
+              </div>
+              <div class="flex flex-wrap gap-3">
+                ${metersHtml}
+              </div>
+            </div>
+          </header>
+        `;
+      }
+
+
+      function renderIntro() {
+        return `
+          <main class="flex-1 scene-bg flex items-center justify-center p-4" style="background-image: url('${ASSETS.bgOasis}')">
+            <div class="scene-overlay absolute inset-0"></div>
+            <div class="relative z-10 max-w-3xl w-full bg-[#111830]/90 backdrop-blur-md gold-border rounded-2xl p-6 sm:p-8 shadow-2xl animate-in">
+              <div class="flex flex-col md:flex-row gap-6 items-center">
+                <img src="${ASSETS.hero}" alt="أمين الواحة" class="w-40 sm:w-48 h-52 sm:h-64 object-cover rounded-xl gold-border shadow-lg shrink-0" />
+                <div class="flex-1 text-right">
+                  <span class="inline-block text-xs font-semibold px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30 mb-3">
+                    الإصدار الموسّع (v3.0) • القصة + طور رحلة العمر 2D RPG
+                  </span>
+                  <h1 class="text-2xl sm:text-3xl font-extrabold text-amber-200 mb-3">
+                    منارة الفجر: حكاية الواحة المفقودة
+                  </h1>
+                  <p class="text-sm sm:text-base text-slate-200 leading-relaxed mb-4">
+                    جفّ بئر «واحة النور»، وانتشرت العقود المشبوهة في السوق، واختفى العالم الشيخ المنصور من بيت الحكمة. أمامك <strong>3 ساعات فقط قبل أذان الفجر</strong> بصفتك أمين الواحة لتوازن بين العدل والزاد والثقة والأمانة وتكشف السر.
+                  </p>
+                  <p class="text-xs text-amber-200/80 mb-5">
+                    إذا انهار أحد الموازين أو انتهى الوقت، تدور الحلقة الزمنية وتعود لبداية الليلة مع بقاء الدروس والأخطاء في مختبر الذاكرة.
+                  </p>
+                  <div class="flex flex-wrap gap-3">
+                    <button id="start-game-btn" class="btn-primary px-6 py-3 rounded-xl text-sm sm:text-base cursor-pointer">
+                      ابدأ طور القصة (5 فصول)
+                    </button>
+                    <button id="start-rpg-btn" class="px-5 py-3 rounded-xl text-sm sm:text-base font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow cursor-pointer">
+                      🌍 طور رحلة العمر (2D RPG + مودات)
+                    </button>
+                    <button id="reset-all-btn" class="px-4 py-3 rounded-xl text-sm bg-slate-800 hover:bg-slate-700 border border-white/15 cursor-pointer">
+                      بدء حفظ جديد
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </main>
+        `;
+      }
+
+
+      function renderMap() {
+        const allDone = state.progress.ch1Done && state.progress.ch2Done && state.progress.ch3Done && state.progress.ch4Done && state.progress.ch5Done;
+        const collapseBanner = state.collapseReason
+          ? `
+            <div class="mb-5 p-4 rounded-xl bg-red-950/80 border border-red-400/40 text-red-100 flex items-center justify-between gap-3 animate-in">
+              <div>
+                <div class="font-bold text-sm">🔄 دارت الحلقة الزمنية (الدورة #${state.loopCount})</div>
+                <div class="text-xs text-red-200/90 mt-0.5">${state.collapseReason} تم حفظ ملاحظاتك في مختبر الذاكرة.</div>
+              </div>
+              <button id="dismiss-collapse" class="text-xs px-3 py-1 rounded bg-red-800/70 hover:bg-red-700">حسناً</button>
+            </div>
+          `
+          : '';
+
+
+        const chapters = [
+          {
+            id: 'ch1',
+            title: '1. دروب القافلة (ساعة الرمل)',
+            desc: 'اتخذ قرارات مصيرية سريعة للموازنة بين العدل والزاد والثقة والأمانة.',
+            done: state.progress.ch1Done,
+            locked: false,
+            img: ASSETS.bgOasis
+          },
+          {
+            id: 'ch2',
+            title: '2. ديوان الحِسبة (التحقيق)',
+            desc: 'افحص العقود والموازين والأختام مع التاجر الغامض واكشف التناقضات.',
+            done: state.progress.ch2Done,
+            locked: false,
+            img: ASSETS.bgDiwan
+          },
+          {
+            id: 'ch3',
+            title: '3. مُرمِّم بيت الحكمة',
+            desc: 'صنّف المفاهيم المترابطة وأكمل مخطوطة الشيخ المنصور الممسوحة.',
+            done: state.progress.ch3Done,
+            locked: false,
+            img: ASSETS.bgLibrary
+          },
+          {
+            id: 'ch4',
+            title: '4. عمارة الواحة والوقف',
+            desc: 'تحرك بشخصيتك في ساحة الواحة، اجمع الموارد، ورمّم البئر والمسجد والسوق والوقف!',
+            done: state.progress.ch4Done,
+            locked: false,
+            img: ASSETS.bgOasis
+          },
+          {
+            id: 'ch5',
+            title: '5. سباق الفجر ومجلس الحسم',
+            desc: 'تحدي الـ 60 ثانية السريع لختم الفجر، أو تحدي المجلس الثنائي للاعبين!',
+            done: state.progress.ch5Done,
+            locked: false,
+            img: ASSETS.bgLibrary
+          }
+        ];
+
+
+        const cardsHtml = chapters
+          .map((c) => {
+            const statusBadge = c.locked
+              ? '<span class="text-xs px-2.5 py-0.5 rounded-full bg-slate-700 text-slate-300">قريباً في v2.0</span>'
+              : c.done
+              ? '<span class="text-xs px-2.5 py-0.5 rounded-full bg-emerald-500/25 text-emerald-300 border border-emerald-400/40">✓ مكتمل</span>'
+              : '<span class="text-xs px-2.5 py-0.5 rounded-full bg-amber-500/25 text-amber-200 border border-amber-400/40">متاح للعب</span>';
+
+
+            return `
+              <div class="rounded-2xl overflow-hidden bg-[#151e38] gold-border flex flex-col ${c.locked ? 'opacity-65' : ''}">
+                <div class="h-32 bg-cover bg-center relative" style="background-image: url('${c.img}')">
+                  <div class="absolute inset-0 bg-gradient-to-t from-[#151e38] via-[#151e38]/40 to-transparent"></div>
+                  <div class="absolute top-3 left-3">${statusBadge}</div>
+                </div>
+                <div class="p-4 flex-1 flex flex-col justify-between gap-3">
+                  <div>
+                    <h3 class="font-bold text-base text-amber-200 mb-1">${c.title}</h3>
+                    <p class="text-xs text-slate-300 leading-relaxed">${c.desc}</p>
+                  </div>
+                  ${
+                    c.locked
+                      ? `<button disabled class="w-full py-2 rounded-xl text-xs bg-slate-800 text-slate-400 cursor-not-allowed">يُفتح في التحديث القادم</button>`
+                      : `<button data-chapter="${c.id}" class="w-full py-2.5 rounded-xl text-xs sm:text-sm btn-primary cursor-pointer">${c.done ? 'إعادة لعب الفصل' : 'دخول الفصل'}</button>`
+                  }
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+
+
+        const endingBanner = allDone
+          ? `
+            <div class="mt-6 p-5 rounded-2xl bg-emerald-950/80 border border-emerald-400/50 flex flex-wrap items-center justify-between gap-4 animate-in">
+              <div>
+                <h3 class="font-bold text-lg text-emerald-200">✨ أتممت جميع فصول منارة الفجر الخمسة!</h3>
+                <p class="text-xs text-emerald-100/80 mt-1">انتقل إلى شاشة الختام لاستعراض تقييمك النهائي ومفتاح الفجر الأول.</p>
+              </div>
+              <button data-nav="ending" class="btn-primary px-5 py-2.5 rounded-xl text-sm cursor-pointer">عرض النهاية</button>
+            </div>
+          `
+          : '';
+
+
+        return `
+          <main class="flex-1 p-4 sm:p-6 max-w-5xl w-full mx-auto">
+            ${collapseBanner}
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+              <div>
+                <h2 class="text-xl sm:text-2xl font-extrabold text-amber-200">خريطة فصول واحة النور</h2>
+                <p class="text-xs sm:text-sm text-slate-300 mt-1">أكمل الفصول الخمسة قبل نفاد الوقت أو انهيار أحد الموازين.</p>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              ${cardsHtml}
+            </div>
+            ${endingBanner}
+          </main>
+        `;
+      }
+
+
+      function renderCh1() {
+        const card = CH1_CARDS[state.ch1Index];
+        if (!card) {
+          state.progress.ch1Done = true;
+          saveState();
+          return `
+            <main class="flex-1 scene-bg flex items-center justify-center p-4" style="background-image: url('${ASSETS.bgOasis}')">
+              <div class="scene-overlay absolute inset-0"></div>
+              <div class="relative z-10 max-w-lg w-full bg-[#151e38]/95 gold-border rounded-2xl p-6 text-center animate-in">
+                <div class="text-4xl mb-3">🌅</div>
+                <h2 class="text-xl font-bold text-amber-200 mb-2">اكتمل فصل دروب القافلة!</h2>
+                <p class="text-sm text-slate-300 mb-5">وصلت إلى أسوار الواحة ووازنت قراراتك في ساعة الرمل.</p>
+                <button data-nav="map" class="btn-primary px-6 py-2.5 rounded-xl text-sm cursor-pointer">العودة إلى خريطة الواحة</button>
+              </div>
+            </main>
+          `;
+        }
+
+
+        const feedbackHtml = state.ch1LastFeedback
+          ? `
+            <div class="mb-4 p-3.5 rounded-xl bg-amber-950/75 border border-amber-400/40 text-xs sm:text-sm text-amber-100 animate-in">
+              <strong>نتيجة القرار السابق:</strong> ${state.ch1LastFeedback}
+            </div>
+          `
+          : '';
+
+
+        return `
+          <main class="flex-1 scene-bg flex items-center justify-center p-4" style="background-image: url('${ASSETS.bgOasis}')">
+            <div class="scene-overlay absolute inset-0"></div>
+            <div class="relative z-10 max-w-2xl w-full animate-in">
+              ${feedbackHtml}
+              <div class="parchment-card rounded-2xl p-5 sm:p-7">
+                <div class="flex items-center justify-between text-xs font-bold text-amber-900/80 mb-4">
+                  <span>الفصل 1 • ساعة الرمل</span>
+                  <span>الموقف ${state.ch1Index + 1} من ${CH1_CARDS.length}</span>
+                </div>
+                <div class="flex flex-col sm:flex-row gap-4 items-center sm:items-start mb-6">
+                  <img src="${card.avatar}" alt="${card.speaker}" class="w-24 h-28 object-cover rounded-xl border-2 border-amber-700/50 shadow shrink-0" />
+                  <div>
+                    <div class="text-sm font-extrabold text-amber-900 mb-1">${card.speaker}</div>
+                    <p class="text-sm sm:text-base leading-relaxed font-medium text-[#2b2113]">${card.text}</p>
+                  </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <button data-ch1-choice="right" class="py-3 px-4 rounded-xl bg-[#1a2442] hover:bg-[#233159] text-amber-200 font-bold text-sm transition cursor-pointer shadow">
+                    👉 ${card.rightLabel}
+                  </button>
+                  <button data-ch1-choice="left" class="py-3 px-4 rounded-xl bg-[#4a2028] hover:bg-[#612a35] text-amber-100 font-bold text-sm transition cursor-pointer shadow">
+                    👈 ${card.leftLabel}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </main>
+        `;
+      }
+
+
+      function renderCh2() {
+        const c = CH2_CASES[state.ch2Index];
+        if (!c) {
+          state.progress.ch2Done = true;
+          saveState();
+          return `
+            <main class="flex-1 scene-bg flex items-center justify-center p-4" style="background-image: url('${ASSETS.bgDiwan}')">
+              <div class="scene-overlay absolute inset-0"></div>
+              <div class="relative z-10 max-w-lg w-full bg-[#151e38]/95 gold-border rounded-2xl p-6 text-center animate-in">
+                <div class="text-4xl mb-3">⚖️</div>
+                <h2 class="text-xl font-bold text-amber-200 mb-2">اكتملت قضايا ديوان الحِسبة!</h2>
+                <p class="text-sm text-slate-300 mb-5">تم تطهير السوق من العقود الفاسدة والموازين المغشوشة.</p>
+                <button data-nav="map" class="btn-primary px-6 py-2.5 rounded-xl text-sm cursor-pointer">العودة إلى خريطة الواحة</button>
+              </div>
+            </main>
+          `;
+        }
+
+
+        const optionsHtml = c.options
+          .map((opt, idx) => {
+            const disabled = state.ch2LastResult ? 'disabled' : '';
+            let cls = 'bg-slate-800/90 hover:bg-slate-700 border-white/15 text-slate-100';
+            if (state.ch2LastResult) {
+              if (opt.correct) cls = 'bg-emerald-900/90 border-emerald-400 text-emerald-100';
+              else if (state.ch2LastResult.chosenIdx === idx) cls = 'bg-red-900/90 border-red-400 text-red-100';
+              else cls = 'bg-slate-900/60 border-white/5 text-slate-400';
+            }
+            return `
+              <button data-ch2-opt="${idx}" ${disabled} class="w-full text-right p-3.5 rounded-xl border text-xs sm:text-sm font-medium transition cursor-pointer ${cls}">
+                ${opt.text}
+              </button>
+            `;
+          })
+          .join('');
+
+
+        const resultHtml = state.ch2LastResult
+          ? `
+            <div class="mt-4 p-4 rounded-xl border ${state.ch2LastResult.correct ? 'bg-emerald-950/85 border-emerald-400/50 text-emerald-100' : 'bg-red-950/85 border-red-400/50 text-red-100'} animate-in">
+              <div class="font-bold text-sm mb-1">${state.ch2LastResult.correct ? '✓ حكم صائب!' : '✕ انتبه للتفصيل الشرعي/التحقيقي'}</div>
+              <p class="text-xs leading-relaxed mb-3">${state.ch2LastResult.explain}</p>
+              <button id="ch2-next-btn" class="btn-primary px-5 py-2 rounded-lg text-xs cursor-pointer">
+                ${state.ch2Index + 1 < CH2_CASES.length ? 'القضية التالية' : 'إنهاء الديوان'}
+              </button>
+            </div>
+          `
+          : '';
+
+
+        return `
+          <main class="flex-1 scene-bg flex items-center justify-center p-4" style="background-image: url('${ASSETS.bgDiwan}')">
+            <div class="scene-overlay absolute inset-0"></div>
+            <div class="relative z-10 max-w-3xl w-full bg-[#121933]/92 backdrop-blur-md gold-border rounded-2xl p-5 sm:p-7 animate-in">
+              <div class="flex items-center justify-between text-xs text-amber-300 mb-3">
+                <span>الفصل 2 • ديوان الحِسبة</span>
+                <span>القضية ${state.ch2Index + 1} من ${CH2_CASES.length}</span>
+              </div>
+              <h2 class="text-lg sm:text-xl font-extrabold text-amber-200 mb-4">${c.title}</h2>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-5">
+                <div class="flex flex-col items-center text-center bg-slate-900/60 p-3 rounded-xl border border-white/10">
+                  <img src="${c.avatar}" alt="${c.defendant}" class="w-24 h-28 object-cover rounded-lg mb-2 gold-border" />
+                  <div class="text-xs font-bold text-amber-200">${c.defendant}</div>
+                </div>
+                <div class="md:col-span-2 parchment-card rounded-xl p-4 flex flex-col justify-between">
+                  <div>
+                    <div class="text-xs font-bold text-amber-900 mb-1">📄 نص الوثيقة / الشكوى:</div>
+                    <p class="text-xs sm:text-sm font-semibold leading-relaxed mb-3">${c.documentText}</p>
+                  </div>
+                  <div class="text-xs bg-amber-900/10 p-2.5 rounded-lg border border-amber-900/20 text-amber-950">
+                    <strong>ملاحظة المعاينة:</strong> ${c.witnessNote}
+                  </div>
+                </div>
+              </div>
+              <div class="text-sm font-bold text-amber-100 mb-2.5">${c.question}</div>
+              <div class="flex flex-col gap-2.5">
+                ${optionsHtml}
+              </div>
+              ${resultHtml}
+            </div>
+          </main>
+        `;
+      }
+
+
+      function renderCh3() {
+        initCh3Tiles();
+
+
+        if (state.ch3Stage === 'concepts') {
+          const solvedBanners = state.ch3SolvedGroups
+            .map((gid) => {
+              const g = CH3_CONCEPTS.groups.find((x) => x.id === gid);
+              return `
+                <div class="p-3 rounded-xl border ${g.color} flex flex-wrap items-center justify-between gap-2 animate-in">
+                  <span class="font-bold text-xs sm:text-sm">✓ ${g.title}</span>
+                  <span class="text-xs opacity-90">${g.items.join(' • ')}</span>
+                </div>
+              `;
+            })
+            .join('');
+
+
+          const remainingTiles = state.ch3TileOrder
+            .filter((t) => !state.ch3SolvedGroups.includes(t.groupId))
+            .map((t) => {
+              const isSel = state.ch3SelectedTiles.includes(t.text);
+              return `
+                <button data-tile="${t.text}" class="concept-tile p-3 rounded-xl border text-xs sm:text-sm font-bold ${isSel ? 'selected' : 'bg-slate-800/90 border-amber-500/30 text-amber-100 hover:bg-slate-700'}">
+                  ${t.text}
+                </button>
+              `;
+            })
+            .join('');
+
+
+          const allSolved = state.ch3SolvedGroups.length === CH3_CONCEPTS.groups.length;
+
+
+          return `
+            <main class="flex-1 scene-bg flex items-center justify-center p-4" style="background-image: url('${ASSETS.bgLibrary}')">
+              <div class="scene-overlay absolute inset-0"></div>
+              <div class="relative z-10 max-w-3xl w-full bg-[#121933]/92 backdrop-blur-md gold-border rounded-2xl p-5 sm:p-7 animate-in">
+                <div class="flex items-center gap-3 mb-4">
+                  <img src="${ASSETS.scholar}" alt="الشيخ المنصور" class="w-14 h-16 object-cover rounded-lg gold-border" />
+                  <div>
+                    <div class="text-xs text-amber-300">الفصل 3 • مُرمِّم بيت الحكمة (الجزء 1 من 2)</div>
+                    <h2 class="text-lg sm:text-xl font-extrabold text-amber-200">لغز ربط المفاهيم</h2>
+                  </div>
+                </div>
+                <p class="text-xs sm:text-sm text-slate-300 mb-4">
+                  اختر <strong>4 بطاقات مترابطة</strong> تنتمي لمجموعة واحدة واضغط «تحقق من المجموعة» لفتح الخزائن السرية.
+                </p>
+                <div class="flex flex-col gap-2 mb-4">${solvedBanners}</div>
+                ${
+                  allSolved
+                    ? `<button id="go-ch3-fill" class="btn-primary w-full py-3 rounded-xl text-sm cursor-pointer">انتقل إلى ترميم الوصية الممسوحة</button>`
+                    : `
+                      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-4">
+                        ${remainingTiles}
+                      </div>
+                      <div class="flex items-center justify-between gap-3">
+                        <span class="text-xs text-slate-300">المحدد حالياً: ${state.ch3SelectedTiles.length} / 4</span>
+                        <button id="check-concepts-btn" ${state.ch3SelectedTiles.length !== 4 ? 'disabled' : ''} class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold ${state.ch3SelectedTiles.length === 4 ? 'btn-primary cursor-pointer' : 'bg-slate-800 text-slate-500 cursor-not-allowed'}">
+                          تحقق من المجموعة
+                        </button>
+                      </div>
+                    `
+                }
+              </div>
+            </main>
+          `;
+        }
+
+
+        const segHtml = CH3_TEXT_FILL.segments
+          .map((seg) => {
+            if (seg.type === 'text') return `<span>${seg.value}</span>`;
+            const val = state.ch3FillAnswers[seg.id];
+            return `
+              <button data-clear-blank="${seg.id}" class="inline-block min-w-[76px] px-2.5 py-0.5 mx-1 rounded-lg border-2 font-bold text-sm cursor-pointer ${val ? 'bg-amber-300 border-amber-700 text-[#1b1409]' : 'bg-amber-100/70 border-dashed border-amber-700 text-amber-800'}">
+                ${val || '____'}
+              </button>
+            `;
+          })
+          .join('');
+
+
+        const bankHtml = CH3_TEXT_FILL.wordBank
+          .map((w) => {
+            const used = Object.values(state.ch3FillAnswers).includes(w);
+            return `
+              <button data-bank-word="${w}" ${used ? 'disabled' : ''} class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold border transition ${used ? 'bg-slate-800 text-slate-500 border-white/5 cursor-not-allowed' : 'bg-slate-800 hover:bg-slate-700 text-amber-200 border-amber-400/30 cursor-pointer'}">
+                ${w}
+              </button>
+            `;
+          })
+          .join('');
+
+
+        return `
+          <main class="flex-1 scene-bg flex items-center justify-center p-4" style="background-image: url('${ASSETS.bgLibrary}')">
+            <div class="scene-overlay absolute inset-0"></div>
+            <div class="relative z-10 max-w-2xl w-full bg-[#121933]/92 backdrop-blur-md gold-border rounded-2xl p-5 sm:p-7 animate-in">
+              <div class="text-xs text-amber-300 mb-1">الفصل 3 • مُرمِّم بيت الحكمة (الجزء 2 من 2)</div>
+              <h2 class="text-lg sm:text-xl font-extrabold text-amber-200 mb-3">${CH3_TEXT_FILL.title}</h2>
+              <p class="text-xs sm:text-sm text-slate-300 mb-4">${CH3_TEXT_FILL.prompt}</p>
+              <div class="parchment-card rounded-xl p-5 text-base sm:text-lg leading-loose font-medium mb-5">
+                ${segHtml}
+              </div>
+              <div class="text-xs text-slate-300 mb-2">اختر الكلمات لملء الفراغات بالترتيب (اضغط على الكلمة داخل المخطوطة لإزالتها):</div>
+              <div class="flex flex-wrap gap-2 mb-5">
+                ${bankHtml}
+              </div>
+              <button id="verify-scroll-btn" class="btn-primary w-full py-3 rounded-xl text-sm cursor-pointer">
+                تثبيت المخطوطة وتفعيل الإسطرلاب
+              </button>
+            </div>
+          </main>
+        `;
+      }
+
+
+      function renderMemoryLab() {
+        const listHtml =
+          state.mistakes.length === 0
+            ? `<div class="p-6 rounded-xl bg-slate-900/60 border border-white/10 text-center text-sm text-slate-300">لا توجد أخطاء مسجلة حتى الآن! استمر في اللعب بحكمة.</div>`
+            : state.mistakes
+                .map(
+                  (m) => `
+                  <div class="p-4 rounded-xl bg-slate-900/80 border ${m.solved ? 'border-emerald-500/40' : 'border-amber-500/35'} flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex-1">
+                      <div class="text-sm font-bold ${m.solved ? 'text-emerald-300' : 'text-amber-200'}">${m.solved ? '✓ ' : '📌 '}${m.title}</div>
+                      <p class="text-xs text-slate-300 mt-1 leading-relaxed">${m.detail}</p>
+                    </div>
+                    ${
+                      m.solved
+                        ? '<span class="text-xs px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300">تم الإتقان</span>'
+                        : `<button data-solve-mistake="${m.id}" class="btn-primary px-4 py-1.5 rounded-lg text-xs cursor-pointer">تثبيت الدرس (+25 نقطة)</button>`
+                    }
+                  </div>
+                `
+                )
+                .join('');
+
+
+        return `
+          <main class="flex-1 p-4 sm:p-6 max-w-4xl w-full mx-auto animate-in">
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <h2 class="text-xl font-extrabold text-amber-200">مختبر الذاكرة والأخطاء</h2>
+                <p class="text-xs text-slate-300 mt-1">كل خطأ ترتكبه في أي دورة زمنية يُحفظ هنا لتراجعه وتتجاوزه في الدورة القادمة.</p>
+              </div>
+              <button data-nav="map" class="px-4 py-2 rounded-xl text-xs bg-slate-800 hover:bg-slate-700 border border-white/10 cursor-pointer">العودة للخريطة</button>
+            </div>
+            <div class="flex flex-col gap-3">
+              ${listHtml}
+            </div>
+          </main>
+        `;
+      }
+
+
+      function renderEnding() {
+        return `
+          <main class="flex-1 scene-bg flex items-center justify-center p-4" style="background-image: url('${ASSETS.bgOasis}')">
+            <div class="scene-overlay absolute inset-0"></div>
+            <div class="relative z-10 max-w-xl w-full bg-[#121933]/95 gold-border rounded-2xl p-6 sm:p-8 text-center animate-in">
+              <div class="text-5xl mb-3">🏆</div>
+              <h2 class="text-2xl font-extrabold text-amber-200 mb-2">أسطورة منارة الفجر — اكتملت الرحلة!</h2>
+              <p class="text-sm text-slate-200 leading-relaxed mb-5">
+                أتممت فصول الواحة الخمسة بنجاح: أنصفت في ديوان الحِسبة، ورمّمت بيت الحكمة، وأعدت إعمار الواحة، وحسمت ليلة الفجر قبل الأذان!
+              </p>
+              <div class="grid grid-cols-3 gap-2 mb-6 text-xs">
+                <div class="p-3 rounded-xl bg-slate-900/70 border border-white/10">
+                  <div class="text-amber-300 font-bold text-base">${state.score}</div>
+                  <div class="text-slate-400">النقاط</div>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-900/70 border border-white/10">
+                  <div class="text-amber-300 font-bold text-base">#${state.loopCount}</div>
+                  <div class="text-slate-400">الدورات</div>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-900/70 border border-white/10">
+                  <div class="text-amber-300 font-bold text-base">${formatMinutes(state.minutesLeft)}</div>
+                  <div class="text-slate-400">الوقت المتبقي</div>
+                </div>
+              </div>
+              <div class="flex flex-wrap justify-center gap-3">
+                <button data-nav="map" class="btn-primary px-5 py-2.5 rounded-xl text-sm cursor-pointer">العودة للخريطة</button>
+                <button id="play-again-btn" class="px-5 py-2.5 rounded-xl text-sm bg-slate-800 hover:bg-slate-700 border border-white/15 cursor-pointer">بدء دورة جديدة</button>
+              </div>
+            </div>
+          </main>
+        `;
+      }
+
+
+
+
+      // ==========================================
+      // CHAPTER 4: 2D CANVAS MOVEMENT & BUILDING
+      // ==========================================
+      let ch4Raf = null;
+      let ch4Keys = {};
+      let ch4Player = { x: 300, y: 210, speed: 3.2, dir: 0, step: 0 };
+      let ch4Collectibles = [
+        { id: 'col1', x: 140, y: 120, taken: false, kind: 'scroll' },
+        { id: 'col2', x: 470, y: 130, taken: false, kind: 'water' },
+        { id: 'col3', x: 150, y: 310, taken: false, kind: 'water' },
+        { id: 'col4', x: 460, y: 300, taken: false, kind: 'scroll' }
+      ];
+      const CH4_BUILDINGS = [
+        { id: 'well', name: 'البئر العام', x: 300, y: 115, icon: '💧', desc: 'استعادة ماء الواحة', effect: { supplies: 15, trust: 10 } },
+        { id: 'mosque', name: 'المسجد الجامع', x: 115, y: 215, icon: '🕌', desc: 'إضاءة منارة الفجر', effect: { integrity: 15, trust: 10 } },
+        { id: 'market', name: 'سوق الأمانة', x: 485, y: 215, icon: '⚖️', desc: 'تثبيت الميزان العادل', effect: { justice: 15, supplies: 8 } },
+        { id: 'waqf', name: 'الوقف الخيري', x: 300, y: 315, icon: '🌿', desc: 'إحياء التكافل والبر', effect: { trust: 12, integrity: 10 } }
+      ];
+
+
+      function stopCh4Loop() {
+        if (ch4Raf) {
+          cancelAnimationFrame(ch4Raf);
+          ch4Raf = null;
+        }
+        ch4Keys = {};
+      }
+
+
+      let ch5Timer = null;
+      function stopCh5Timer() {
+        if (ch5Timer) {
+          clearInterval(ch5Timer);
+          ch5Timer = null;
+        }
+      }
+
+
+      function startCh4Engine() {
+        stopCh4Loop();
+        const canvas = document.getElementById('ch4-canvas');
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        const W = 600;
+        const H = 390;
+
+
+        function resizeCanvas() {
+          const parentW = canvas.parentElement ? canvas.parentElement.clientWidth : 600;
+          const scale = Math.min(1, parentW / W);
+          canvas.width = W;
+          canvas.height = H;
+          canvas.style.width = Math.floor(W * scale) + 'px';
+          canvas.style.height = Math.floor(H * scale) + 'px';
+        }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas, { once: true });
+
+
+        function loop() {
+          if (state.screen !== 'ch4') {
+            stopCh4Loop();
+            return;
+          }
+
+
+          let dx = 0;
+          let dy = 0;
+          if (ch4Keys['ArrowUp'] || ch4Keys['KeyW'] || ch4Keys['up']) dy -= 1;
+          if (ch4Keys['ArrowDown'] || ch4Keys['KeyS'] || ch4Keys['down']) dy += 1;
+          if (ch4Keys['ArrowLeft'] || ch4Keys['KeyA'] || ch4Keys['left']) dx -= 1;
+          if (ch4Keys['ArrowRight'] || ch4Keys['KeyD'] || ch4Keys['right']) dx += 1;
+
+
+          if (dx !== 0 && dy !== 0) {
+            dx *= 0.7071;
+            dy *= 0.7071;
+          }
+
+
+          if (dx !== 0 || dy !== 0) {
+            ch4Player.x = Math.max(28, Math.min(W - 28, ch4Player.x + dx * ch4Player.speed));
+            ch4Player.y = Math.max(28, Math.min(H - 28, ch4Player.y + dy * ch4Player.speed));
+            ch4Player.step += 0.22;
+          }
+
+
+          // Check collectibles
+          ch4Collectibles.forEach((col) => {
+            if (!col.taken) {
+              const dist = Math.hypot(ch4Player.x - col.x, ch4Player.y - col.y);
+              if (dist < 28) {
+                col.taken = true;
+                Sound.play('success');
+                state.score += 35;
+                saveState();
+                const scoreEl = document.getElementById('ch4-score-live');
+                if (scoreEl) scoreEl.textContent = String(state.score);
+                showToast(col.kind === 'water' ? 'التقطت جرة ماء! (+35)' : 'التقطت مخطوطة! (+35)', 'success');
+              }
+            }
+          });
+
+
+          // Check nearby building
+          let nearBuilding = null;
+          CH4_BUILDINGS.forEach((b) => {
+            const dist = Math.hypot(ch4Player.x - b.x, ch4Player.y - b.y);
+            if (dist < 46) nearBuilding = b;
+          });
+
+
+          const promptEl = document.getElementById('ch4-action-prompt');
+          if (promptEl) {
+            if (nearBuilding) {
+              const isBuilt = state.ch4Built.includes(nearBuilding.id);
+              promptEl.innerHTML = isBuilt
+                ? `<span class="text-emerald-300 font-bold">✓ ${nearBuilding.name} مرمّم بالكامل</span>`
+                : `<button id="ch4-build-now" data-bid="${nearBuilding.id}" class="btn-primary px-4 py-1.5 rounded-lg text-xs cursor-pointer">ترميم ${nearBuilding.name} (${nearBuilding.desc})</button>`;
+              const btnNow = document.getElementById('ch4-build-now');
+              if (btnNow) {
+                btnNow.onclick = function () {
+                  buildCh4Structure(nearBuilding);
+                };
+              }
+            } else {
+              promptEl.innerHTML = '<span class="text-slate-300 text-xs">تحرك بالأسهم أو أزرار الاتجاه واقترب من أحد المباني الأربعة لترميمه.</span>';
+            }
+          }
+
+
+          // Draw Oasis Courtyard
+          ctx.fillStyle = '#0d1429';
+          ctx.fillRect(0, 0, W, H);
+
+
+          // Courtyard tiles grid
+          ctx.strokeStyle = 'rgba(232, 184, 91, 0.08)';
+          ctx.lineWidth = 1;
+          for (let gx = 0; gx < W; gx += 40) {
+            ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke();
+          }
+          for (let gy = 0; gy < H; gy += 40) {
+            ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke();
+          }
+
+
+          // Stone paths
+          ctx.fillStyle = 'rgba(232, 184, 91, 0.12)';
+          ctx.fillRect(275, 70, 50, 260);
+          ctx.fillRect(100, 190, 400, 50);
+
+
+          // Draw Buildings
+          CH4_BUILDINGS.forEach((b) => {
+            const built = state.ch4Built.includes(b.id);
+            const isNear = nearBuilding && nearBuilding.id === b.id;
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(b.x, b.y, 32, 0, Math.PI * 2);
+            ctx.fillStyle = built ? 'rgba(46, 168, 126, 0.28)' : isNear ? 'rgba(232, 184, 91, 0.32)' : 'rgba(26, 36, 66, 0.9)';
+            ctx.fill();
+            ctx.lineWidth = isNear ? 3 : 2;
+            ctx.strokeStyle = built ? '#34d399' : isNear ? '#fde68a' : '#b58835';
+            ctx.stroke();
+
+
+            ctx.font = '24px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(b.icon, b.x, b.y - 2);
+
+
+            ctx.font = 'bold 11px sans-serif';
+            ctx.fillStyle = built ? '#a7f3d0' : '#fde68a';
+            ctx.fillText(b.name + (built ? ' ✓' : ''), b.x, b.y + 44);
+            ctx.restore();
+          });
+
+
+          // Draw Collectibles
+          ch4Collectibles.forEach((col) => {
+            if (col.taken) return;
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(col.x, col.y, 13, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(232, 184, 91, 0.25)';
+            ctx.fill();
+            ctx.font = '16px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(col.kind === 'water' ? '🏺' : '📜', col.x, col.y);
+            ctx.restore();
+          });
+
+
+          // Draw Player (Lantern Glow + Avatar)
+          const bob = Math.sin(ch4Player.step) * 2;
+          const grad = ctx.createRadialGradient(ch4Player.x, ch4Player.y, 4, ch4Player.x, ch4Player.y, 48);
+          grad.addColorStop(0, 'rgba(232, 184, 91, 0.45)');
+          grad.addColorStop(1, 'rgba(232, 184, 91, 0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(ch4Player.x, ch4Player.y, 48, 0, Math.PI * 2);
+          ctx.fill();
+
+
+          ctx.beginPath();
+          ctx.arc(ch4Player.x, ch4Player.y + bob, 16, 0, Math.PI * 2);
+          ctx.fillStyle = '#1e293b';
+          ctx.fill();
+          ctx.lineWidth = 2.5;
+          ctx.strokeStyle = '#fbbf24';
+          ctx.stroke();
+
+
+          ctx.font = '17px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('🏮', ch4Player.x, ch4Player.y + bob);
+
+
+          ch4Raf = requestAnimationFrame(loop);
+        }
+
+
+        ch4Raf = requestAnimationFrame(loop);
+      }
+
+
+      function buildCh4Structure(b) {
+        if (state.ch4Built.includes(b.id)) return;
+        Sound.play('success');
+        state.ch4Built.push(b.id);
+        state.score += 100;
+        state.minutesLeft = Math.max(0, state.minutesLeft - 10);
+        applyEffects(b.effect);
+        showToast(`تم ترميم ${b.name} بنجاح! (+100 نقطة)`, 'success');
+        if (state.ch4Built.length >= CH4_BUILDINGS.length) {
+          state.progress.ch4Done = true;
+          stopCh4Loop();
+          saveState();
+          render();
+          return;
+        }
+        saveState();
+        const builtCountEl = document.getElementById('ch4-built-count');
+        if (builtCountEl) builtCountEl.textContent = `${state.ch4Built.length} / ${CH4_BUILDINGS.length}`;
+        const scoreEl = document.getElementById('ch4-score-live');
+        if (scoreEl) scoreEl.textContent = String(state.score);
+      }
+
+
+      function renderCh4() {
+        if (state.progress.ch4Done) {
+          return `
+            <main class="flex-1 scene-bg flex items-center justify-center p-4" style="background-image: url('${ASSETS.bgOasis}')">
+              <div class="scene-overlay absolute inset-0"></div>
+              <div class="relative z-10 max-w-lg w-full bg-[#151e38]/95 gold-border rounded-2xl p-6 text-center animate-in">
+                <div class="text-4xl mb-3">🕌</div>
+                <h2 class="text-xl font-bold text-amber-200 mb-2">تمت عمارة الواحة بالكامل!</h2>
+                <p class="text-sm text-slate-300 mb-5">رممت البئر العام، والمسجد، وسوق الأمانة، والوقف الخيري وعادت الحياة للواحة.</p>
+                <button data-nav="map" class="btn-primary px-6 py-2.5 rounded-xl text-sm cursor-pointer">العودة إلى خريطة الواحة</button>
+              </div>
+            </main>
+          `;
+        }
+
+
+        return `
+          <main class="flex-1 p-3 sm:p-5 max-w-4xl w-full mx-auto animate-in">
+            <div class="bg-[#121933]/95 gold-border rounded-2xl p-4 sm:p-5">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div>
+                  <div class="text-xs text-amber-300">الفصل 4 • عمارة الواحة (تحكم مباشر بالشخصية)</div>
+                  <h2 class="text-lg font-extrabold text-amber-200">ساحة واحة النور التفاعلية</h2>
+                </div>
+                <div class="flex items-center gap-3 text-xs">
+                  <span class="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-400/30">
+                    المباني المرممة: <strong id="ch4-built-count">${state.ch4Built.length} / 4</strong>
+                  </span>
+                  <span class="px-3 py-1 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/30">
+                    النقاط: <strong id="ch4-score-live">${state.score}</strong>
+                  </span>
+                </div>
+              </div>
+
+
+              <div class="flex justify-center bg-[#090e1d] rounded-xl border border-amber-500/30 overflow-hidden mb-3">
+                <canvas id="ch4-canvas" class="block"></canvas>
+              </div>
+
+
+              <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div id="ch4-action-prompt" class="flex-1 text-center sm:text-right min-h-[36px] flex items-center justify-center sm:justify-start">
+                  <span class="text-xs text-slate-300">تحرك بالأسهم أو أزرار الاتجاه واقترب من أحد المباني الأربعة لترميمه.</span>
+                </div>
+
+
+                <!-- On-Screen Touch / Click D-Pad -->
+                <div class="grid grid-cols-3 gap-1.5 w-36 shrink-0" dir="ltr">
+                  <div></div>
+                  <button data-dpad="up" class="h-10 rounded-lg bg-slate-800 hover:bg-slate-700 active:bg-amber-500 active:text-slate-950 border border-white/15 font-bold cursor-pointer">▲</button>
+                  <div></div>
+                  <button data-dpad="left" class="h-10 rounded-lg bg-slate-800 hover:bg-slate-700 active:bg-amber-500 active:text-slate-950 border border-white/15 font-bold cursor-pointer">◀</button>
+                  <button data-dpad="down" class="h-10 rounded-lg bg-slate-800 hover:bg-slate-700 active:bg-amber-500 active:text-slate-950 border border-white/15 font-bold cursor-pointer">▼</button>
+                  <button data-dpad="right" class="h-10 rounded-lg bg-slate-800 hover:bg-slate-700 active:bg-amber-500 active:text-slate-950 border border-white/15 font-bold cursor-pointer">▶</button>
+                </div>
+              </div>
+            </div>
+          </main>
+        `;
+      }
+
+
+      // ==========================================
+      // CHAPTER 5: BLITZ 60s & 2-PLAYER COUNCIL
+      // ==========================================
+      function renderCh5() {
+        if (state.ch5Mode === 'menu') {
+          return `
+            <main class="flex-1 scene-bg flex items-center justify-center p-4" style="background-image: url('${ASSETS.bgLibrary}')">
+              <div class="scene-overlay absolute inset-0"></div>
+              <div class="relative z-10 max-w-2xl w-full bg-[#121933]/95 gold-border rounded-2xl p-6 animate-in">
+                <div class="text-xs text-amber-300 mb-1">الفصل 5 • الحسم الأخير قبل أذان الفجر</div>
+                <h2 class="text-xl sm:text-2xl font-extrabold text-amber-200 mb-3">اختر نمط المواجهة النهائية</h2>
+                <p class="text-xs sm:text-sm text-slate-300 mb-5">أتمم أحد الوضعين لختم بوابات الواحة وفتح النهاية الكاملة للعبة.</p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div class="p-4 rounded-xl bg-slate-900/80 border border-amber-400/35 flex flex-col justify-between gap-3">
+                    <div>
+                      <div class="text-2xl mb-2">⚡</div>
+                      <h3 class="font-bold text-base text-amber-200 mb-1">سباق الـ 60 ثانية</h3>
+                      <p class="text-xs text-slate-300">أجب عن أكبر عدد من تحديات الفجر خلال دقيقة واحدة مع مضاعِف نقاط للتتابع.</p>
+                    </div>
+                    <button id="start-blitz-btn" class="btn-primary w-full py-2.5 rounded-xl text-xs sm:text-sm cursor-pointer">ابدأ سباق الـ 60 ثانية</button>
+                  </div>
+                  <div class="p-4 rounded-xl bg-slate-900/80 border border-emerald-400/35 flex flex-col justify-between gap-3">
+                    <div>
+                      <div class="text-2xl mb-2">👥</div>
+                      <h3 class="font-bold text-base text-emerald-200 mb-1">تحدي المجلس (لاعبان)</h3>
+                      <p class="text-xs text-slate-300">منافسة ثنائية على نفس الشاشة بين الفريق الأول والفريق الثاني عبر 6 جولات.</p>
+                    </div>
+                    <button id="start-council-btn" class="btn-primary w-full py-2.5 rounded-xl text-xs sm:text-sm cursor-pointer">ابدأ تحدي المجلس</button>
+                  </div>
+                </div>
+              </div>
+            </main>
+          `;
+        }
+
+
+        if (state.ch5Mode === 'blitz') {
+          if (state.ch5BlitzFinished || state.ch5BlitzTime <= 0 || state.ch5BlitzIndex >= CH5_BLITZ_QUESTIONS.length) {
+            stopCh5Timer();
+            state.progress.ch5Done = true;
+            saveState();
+            return `
+              <main class="flex-1 scene-bg flex items-center justify-center p-4" style="background-image: url('${ASSETS.bgLibrary}')">
+                <div class="scene-overlay absolute inset-0"></div>
+                <div class="relative z-10 max-w-lg w-full bg-[#121933]/95 gold-border rounded-2xl p-6 text-center animate-in">
+                  <div class="text-4xl mb-3">⚡</div>
+                  <h2 class="text-xl font-bold text-amber-200 mb-2">انتهى سباق الفجر!</h2>
+                  <p class="text-sm text-slate-300 mb-4">حققت <strong class="text-amber-300">${state.ch5BlitzScore} نقطة</strong> في هذا السباق وأغلقت بوابات الفتنة.</p>
+                  <div class="flex justify-center gap-3">
+                    <button data-nav="ending" class="btn-primary px-5 py-2.5 rounded-xl text-sm cursor-pointer">عرض النهاية الكاملة</button>
+                    <button id="ch5-back-menu" class="px-4 py-2.5 rounded-xl text-sm bg-slate-800 hover:bg-slate-700 border border-white/15 cursor-pointer">أنماط الفصل 5</button>
+                  </div>
+                </div>
+              </main>
+            `;
+          }
+
+
+          const q = CH5_BLITZ_QUESTIONS[state.ch5BlitzIndex];
+          const optsHtml = q.opts
+            .map((o, idx) => `<button data-blitz-opt="${idx}" class="w-full text-right p-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/15 text-sm font-medium cursor-pointer">${o}</button>`)
+            .join('');
+
+
+          return `
+            <main class="flex-1 scene-bg flex items-center justify-center p-4" style="background-image: url('${ASSETS.bgLibrary}')">
+              <div class="scene-overlay absolute inset-0"></div>
+              <div class="relative z-10 max-w-2xl w-full bg-[#121933]/95 gold-border rounded-2xl p-6 animate-in">
+                <div class="flex items-center justify-between text-xs mb-4">
+                  <span class="px-3 py-1 rounded-full bg-red-500/20 text-red-200 border border-red-400/40 font-bold">⏱️ <span id="blitz-time-el">${state.ch5BlitzTime}</span> ثانية</span>
+                  <span class="px-3 py-1 rounded-full bg-amber-500/20 text-amber-200">🔥 تتابع: x${Math.max(1, state.ch5BlitzCombo)}</span>
+                  <span class="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-200">نقاط السباق: ${state.ch5BlitzScore}</span>
+                </div>
+                <h3 class="text-base sm:text-lg font-bold text-amber-100 mb-4">${q.q}</h3>
+                <div class="flex flex-col gap-2.5">${optsHtml}</div>
+              </div>
+            </main>
+          `;
+        }
+
+
+        // Council 2-Player Mode
+        if (state.ch5CouncilFinished || state.ch5CouncilIndex >= CH5_COUNCIL_QUESTIONS.length) {
+          state.progress.ch5Done = true;
+          saveState();
+          const winner =
+            state.ch5CouncilP1 > state.ch5CouncilP2
+              ? 'فاز الفريق الأول!'
+              : state.ch5CouncilP2 > state.ch5CouncilP1
+              ? 'فاز الفريق الثاني!'
+              : 'تعادل الفريقان في الحكمة!';
+          return `
+            <main class="flex-1 scene-bg flex items-center justify-center p-4" style="background-image: url('${ASSETS.bgDiwan}')">
+              <div class="scene-overlay absolute inset-0"></div>
+              <div class="relative z-10 max-w-lg w-full bg-[#121933]/95 gold-border rounded-2xl p-6 text-center animate-in">
+                <div class="text-4xl mb-3">🏆</div>
+                <h2 class="text-xl font-bold text-amber-200 mb-2">${winner}</h2>
+                <p class="text-sm text-slate-300 mb-5">الفريق الأول: ${state.ch5CouncilP1} • الفريق الثاني: ${state.ch5CouncilP2}</p>
+                <div class="flex justify-center gap-3">
+                  <button data-nav="ending" class="btn-primary px-5 py-2.5 rounded-xl text-sm cursor-pointer">عرض النهاية الكاملة</button>
+                  <button id="ch5-back-menu" class="px-4 py-2.5 rounded-xl text-sm bg-slate-800 hover:bg-slate-700 border border-white/15 cursor-pointer">أنماط الفصل 5</button>
+                </div>
+              </div>
+            </main>
+          `;
+        }
+
+
+        const cq = CH5_COUNCIL_QUESTIONS[state.ch5CouncilIndex];
+        const cqOpts = cq.opts
+          .map((o, idx) => `<button data-council-opt="${idx}" class="w-full text-right p-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/15 text-sm font-medium cursor-pointer">${o}</button>`)
+          .join('');
+
+
+        return `
+          <main class="flex-1 scene-bg flex items-center justify-center p-4" style="background-image: url('${ASSETS.bgDiwan}')">
+            <div class="scene-overlay absolute inset-0"></div>
+            <div class="relative z-10 max-w-2xl w-full bg-[#121933]/95 gold-border rounded-2xl p-6 animate-in">
+              <div class="flex items-center justify-between text-xs mb-4">
+                <span class="px-3 py-1 rounded-full ${state.ch5CouncilTurn === 1 ? 'bg-amber-500 text-slate-950 font-bold' : 'bg-slate-800 text-slate-300'}">الفريق الأول: ${state.ch5CouncilP1}</span>
+                <span class="text-slate-300">الجولة ${state.ch5CouncilIndex + 1} / ${CH5_COUNCIL_QUESTIONS.length}</span>
+                <span class="px-3 py-1 rounded-full ${state.ch5CouncilTurn === 2 ? 'bg-emerald-400 text-slate-950 font-bold' : 'bg-slate-800 text-slate-300'}">الفريق الثاني: ${state.ch5CouncilP2}</span>
+              </div>
+              <div class="text-xs font-bold text-amber-300 mb-2">دور: ${state.ch5CouncilTurn === 1 ? 'الفريق الأول' : 'الفريق الثاني'}</div>
+              <h3 class="text-base sm:text-lg font-bold text-amber-100 mb-4">${cq.q}</h3>
+              <div class="flex flex-col gap-2.5">${cqOpts}</div>
+            </div>
+          </main>
+        `;
+      }
+
+
+
+
+      // ==========================================
+      // RPG 2D ACTION & LIFE-SIM ENGINE (v3.0)
+      // ==========================================
+      let rpgRaf = null;
+      let rpgKeys = {};
+      let rpgPlayer = { x: 300, y: 200, pulse: 0 };
+      let rpgEnemies = [];
+      let rpgLoot = [];
+      let rpgSlashTimer = 0;
+
+
+      function stopRpgLoop() {
+        if (rpgRaf) {
+          cancelAnimationFrame(rpgRaf);
+          rpgRaf = null;
+        }
+        rpgKeys = {};
+      }
+
+
+      function getCurrentMod() {
+        return RPG_MODS.find((m) => m.id === state.rpg.modId) || RPG_MODS[0];
+      }
+
+
+      function getLifeStage(age) {
+        if (age < 18) return 'النشأة والتعلّم';
+        if (age < 40) return 'الشباب وبناء التجارة';
+        if (age < 65) return 'النضج والريادة';
+        return 'الشيخوخة والوقار';
+      }
+
+
+      function rollMarketPrices() {
+        const mod = getCurrentMod();
+        RPG_GOODS.forEach((g) => {
+          const factor = 0.7 + Math.random() * 0.7 * mod.priceVolatility;
+          state.rpg.marketPrices[g.id] = Math.max(8, Math.round(g.basePrice * factor));
+        });
+      }
+
+
+      function spawnRpgWave() {
+        const mod = getCurrentMod();
+        rpgEnemies = [];
+        const count = Math.min(5, 2 + Math.floor(state.rpg.round / 2));
+        for (let i = 0; i < count; i++) {
+          rpgEnemies.push({
+            id: 'e' + i,
+            x: i % 2 === 0 ? 55 + Math.random() * 90 : 460 + Math.random() * 85,
+            y: 60 + Math.random() * 260,
+            hp: 1 + Math.floor(state.rpg.round / 3),
+            speed: mod.enemySpeed + Math.random() * 0.35,
+            hitCooldown: 0
+          });
+        }
+        rpgLoot = [
+          { x: 130, y: 95, taken: false },
+          { x: 470, y: 295, taken: false }
+        ];
+      }
+
+
+      function advanceRpgRound() {
+        const r = state.rpg;
+        r.round += 1;
+        r.age += 5;
+        r.stageName = getLifeStage(r.age);
+        const shopIncome = r.shopLevel * 25;
+        if (shopIncome > 0) {
+          r.money += shopIncome;
+          showToast(`أرباح متجرك الخاص: +${shopIncome} ${getCurrentMod().currency}`, 'success');
+        }
+        rollMarketPrices();
+        spawnRpgWave();
+        if (r.age >= 85) {
+          r.deceased = true;
+          stopRpgLoop();
+        }
+        saveState();
+        render();
+      }
+
+
+      function performRpgAttack() {
+        if (state.screen !== 'rpg' || state.rpg.modal || state.rpg.deceased) return;
+        Sound.play('click');
+        rpgSlashTimer = 14;
+        let hitAny = false;
+        rpgEnemies.forEach((en) => {
+          const dist = Math.hypot(rpgPlayer.x - en.x, rpgPlayer.y - en.y);
+          if (dist < 68) {
+            en.hp -= state.rpg.attackPower;
+            hitAny = true;
+            // Knockback
+            const ang = Math.atan2(en.y - rpgPlayer.y, en.x - rpgPlayer.x);
+            en.x = Math.max(25, Math.min(575, en.x + Math.cos(ang) * 35));
+            en.y = Math.max(25, Math.min(365, en.y + Math.sin(ang) * 35));
+          }
+        });
+        const before = rpgEnemies.length;
+        rpgEnemies = rpgEnemies.filter((en) => en.hp > 0);
+        const killed = before - rpgEnemies.length;
+        if (killed > 0) {
+          Sound.play('success');
+          const reward = killed * 25;
+          state.rpg.money += reward;
+          state.rpg.reputation += killed * 3;
+          state.rpg.enemiesDefeated += killed;
+          state.score += killed * 40;
+          showToast(`صددت شريراً وكسبت +${reward} ${getCurrentMod().currency}!`, 'success');
+          saveState();
+          const mEl = document.getElementById('rpg-money-el');
+          if (mEl) mEl.textContent = String(state.rpg.money);
+        } else if (hitAny) {
+          Sound.play('success');
+        }
+      }
+
+
+      function startRpgEngine() {
+        stopRpgLoop();
+        if (state.rpg.modal || state.rpg.deceased) return;
+        const canvas = document.getElementById('rpg-canvas');
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        const W = 600;
+        const H = 390;
+
+
+        if (rpgEnemies.length === 0) spawnRpgWave();
+
+
+        function resizeCanvas() {
+          const parentW = canvas.parentElement ? canvas.parentElement.clientWidth : 600;
+          const scale = Math.min(1, parentW / W);
+          canvas.width = W;
+          canvas.height = H;
+          canvas.style.width = Math.floor(W * scale) + 'px';
+          canvas.style.height = Math.floor(H * scale) + 'px';
+        }
+        resizeCanvas();
+
+
+        const ZONES = [
+          { id: 'market', name: 'السوق (بيع وشراء)', x: 100, y: 195, icon: '🏪' },
+          { id: 'quran', name: 'حلقة القرآن', x: 300, y: 80, icon: '📖' },
+          { id: 'social', name: 'التواصل والتطوير', x: 500, y: 195, icon: '🤝' },
+          { id: 'next_round', name: 'الجولة التالية (+5 سنوات)', x: 300, y: 320, icon: '⏳' }
+        ];
+
+
+        function loop() {
+          if (state.screen !== 'rpg' || state.rpg.modal || state.rpg.deceased) {
+            stopRpgLoop();
+            return;
+          }
+
+
+          const mod = getCurrentMod();
+          const baseSpd = 2.9 + (state.rpg.inVehicle ? 1.5 + state.rpg.vehicleLevel * 0.45 : 0);
+
+
+          let dx = 0;
+          let dy = 0;
+          if (rpgKeys['ArrowUp'] || rpgKeys['KeyW'] || rpgKeys['up']) dy -= 1;
+          if (rpgKeys['ArrowDown'] || rpgKeys['KeyS'] || rpgKeys['down']) dy += 1;
+          if (rpgKeys['ArrowLeft'] || rpgKeys['KeyA'] || rpgKeys['left']) dx -= 1;
+          if (rpgKeys['ArrowRight'] || rpgKeys['KeyD'] || rpgKeys['right']) dx += 1;
+          if (dx !== 0 && dy !== 0) {
+            dx *= 0.7071;
+            dy *= 0.7071;
+          }
+          rpgPlayer.x = Math.max(24, Math.min(W - 24, rpgPlayer.x + dx * baseSpd));
+          rpgPlayer.y = Math.max(24, Math.min(H - 24, rpgPlayer.y + dy * baseSpd));
+          if (rpgSlashTimer > 0) rpgSlashTimer -= 1;
+
+
+          // Update Enemies
+          rpgEnemies.forEach((en) => {
+            if (en.hitCooldown > 0) en.hitCooldown -= 1;
+            const ang = Math.atan2(rpgPlayer.y - en.y, rpgPlayer.x - en.x);
+            en.x += Math.cos(ang) * en.speed;
+            en.y += Math.sin(ang) * en.speed;
+            const dist = Math.hypot(rpgPlayer.x - en.x, rpgPlayer.y - en.y);
+            if (dist < 24 && en.hitCooldown <= 0) {
+              en.hitCooldown = 55;
+              Sound.play('error');
+              state.rpg.health = Math.max(0, state.rpg.health - 15);
+              const hEl = document.getElementById('rpg-hp-el');
+              if (hEl) hEl.textContent = String(state.rpg.health);
+              if (state.rpg.health <= 0) {
+                state.rpg.deceased = true;
+                saveState();
+                render();
+                return;
+              }
+            }
+          });
+
+
+          // Loot pickup
+          rpgLoot.forEach((lt) => {
+            if (!lt.taken && Math.hypot(rpgPlayer.x - lt.x, rpgPlayer.y - lt.y) < 26) {
+              lt.taken = true;
+              Sound.play('success');
+              state.rpg.money += 20;
+              saveState();
+              const mEl = document.getElementById('rpg-money-el');
+              if (mEl) mEl.textContent = String(state.rpg.money);
+              showToast(`وجدت صرة رزق: +20 ${mod.currency}`, 'success');
+            }
+          });
+
+
+          // Nearby Zone Prompt
+          let nearZone = null;
+          ZONES.forEach((z) => {
+            if (Math.hypot(rpgPlayer.x - z.x, rpgPlayer.y - z.y) < 44) nearZone = z;
+          });
+          const pEl = document.getElementById('rpg-zone-prompt');
+          if (pEl) {
+            if (nearZone) {
+              pEl.innerHTML = `<button id="rpg-enter-zone" class="btn-primary px-4 py-1.5 rounded-lg text-xs cursor-pointer">فتح: ${nearZone.name}</button>`;
+              const btn = document.getElementById('rpg-enter-zone');
+              if (btn) {
+                btn.onclick = function () {
+                  Sound.play('click');
+                  if (nearZone.id === 'next_round') {
+                    advanceRpgRound();
+                  } else {
+                    state.rpg.modal = nearZone.id;
+                    saveState();
+                    render();
+                  }
+                };
+              }
+            } else {
+              pEl.innerHTML = `<span class="text-xs text-slate-300">تحرك لمواجهة الأشرار (زر الصد / Space) أو اقترب من السوق وحلقة القرآن والتواصل.</span>`;
+            }
+          }
+
+
+          // Render Scene
+          ctx.fillStyle = state.rpg.modId === 'modern_city' ? '#101827' : '#121324';
+          ctx.fillRect(0, 0, W, H);
+
+
+          // Grid
+          ctx.strokeStyle = 'rgba(232, 184, 91, 0.07)';
+          for (let gx = 0; gx < W; gx += 40) {
+            ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke();
+          }
+          for (let gy = 0; gy < H; gy += 40) {
+            ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke();
+          }
+
+
+          // Zones
+          ZONES.forEach((z) => {
+            const isNear = nearZone && nearZone.id === z.id;
+            ctx.beginPath();
+            ctx.arc(z.x, z.y, 28, 0, Math.PI * 2);
+            ctx.fillStyle = isNear ? 'rgba(232, 184, 91, 0.28)' : 'rgba(30, 41, 59, 0.85)';
+            ctx.fill();
+            ctx.lineWidth = isNear ? 3 : 1.5;
+            ctx.strokeStyle = isNear ? '#fde68a' : '#b58835';
+            ctx.stroke();
+            ctx.font = '20px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(z.icon, z.x, z.y);
+            ctx.font = 'bold 10px sans-serif';
+            ctx.fillStyle = '#fde68a';
+            ctx.fillText(z.name, z.x, z.y + 39);
+          });
+
+
+          // Loot
+          rpgLoot.forEach((lt) => {
+            if (lt.taken) return;
+            ctx.font = '18px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('💰', lt.x, lt.y);
+          });
+
+
+          // Enemies
+          rpgEnemies.forEach((en) => {
+            ctx.beginPath();
+            ctx.arc(en.x, en.y, 15, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(217, 83, 79, 0.35)';
+            ctx.fill();
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = '#f87171';
+            ctx.stroke();
+            ctx.font = '16px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('🥷', en.x, en.y);
+          });
+
+
+          // Attack Ring
+          if (rpgSlashTimer > 0) {
+            ctx.beginPath();
+            ctx.arc(rpgPlayer.x, rpgPlayer.y, 62 - rpgSlashTimer * 1.5, 0, Math.PI * 2);
+            ctx.strokeStyle = 'rgba(52, 211, 153, 0.8)';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+          }
+
+
+          // Player
+          ctx.beginPath();
+          ctx.arc(rpgPlayer.x, rpgPlayer.y, 17, 0, Math.PI * 2);
+          ctx.fillStyle = '#1e293b';
+          ctx.fill();
+          ctx.lineWidth = 2.5;
+          ctx.strokeStyle = state.rpg.inVehicle ? '#38bdf8' : '#fbbf24';
+          ctx.stroke();
+          ctx.font = '18px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(state.rpg.inVehicle ? mod.vehicleIcon : '🧕', rpgPlayer.x, rpgPlayer.y);
+
+
+          rpgRaf = requestAnimationFrame(loop);
+        }
+
+
+        rpgRaf = requestAnimationFrame(loop);
+      }
+
+
+      function renderRpgModal() {
+        const r = state.rpg;
+        const mod = getCurrentMod();
+        if (!r.modal) return '';
+
+
+        if (r.modal === 'mods') {
+          const modsHtml = RPG_MODS.map((m) => `
+            <button data-select-mod="${m.id}" class="w-full text-right p-4 rounded-xl border transition cursor-pointer ${r.modId === m.id ? 'bg-amber-500/20 border-amber-400 text-amber-100' : 'bg-slate-800/80 border-white/10 text-slate-200 hover:bg-slate-700'}">
+              <div class="font-bold text-sm mb-1">${m.vehicleIcon} ${m.name} ${r.modId === m.id ? '(مفعّل)' : ''}</div>
+              <div class="text-xs opacity-85">${m.desc}</div>
+            </button>
+          `).join('');
+          return `
+            <div class="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+              <div class="max-w-lg w-full bg-[#131b33] gold-border rounded-2xl p-5 animate-in">
+                <div class="flex justify-between items-center mb-4">
+                  <h3 class="font-bold text-lg text-amber-200">🧩 اختيار المود (Mods)</h3>
+                  <button id="close-rpg-modal" class="text-xs px-3 py-1 rounded bg-slate-800 cursor-pointer">إغلاق</button>
+                </div>
+                <div class="flex flex-col gap-2.5">${modsHtml}</div>
+              </div>
+            </div>
+          `;
+        }
+
+
+        if (r.modal === 'market') {
+          const rows = RPG_GOODS.map((g) => {
+            const price = r.marketPrices[g.id];
+            const owned = r.inventory[g.id] || 0;
+            return `
+              <div class="p-3 rounded-xl bg-slate-900/80 border border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div>
+                  <span class="font-bold text-amber-200 text-sm">${g.icon} ${g.name}</span>
+                  <div class="text-slate-300 mt-0.5">السعر: <strong>${price} ${mod.currency}</strong> • لديك: <strong>${owned}</strong></div>
+                </div>
+                <div class="flex gap-2">
+                  <button data-buy-good="${g.id}" class="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white font-bold cursor-pointer">شراء</button>
+                  <button data-sell-good="${g.id}" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-slate-950 font-bold cursor-pointer">بيع</button>
+                </div>
+              </div>
+            `;
+          }).join('');
+
+
+          return `
+            <div class="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+              <div class="max-w-lg w-full bg-[#131b33] gold-border rounded-2xl p-5 animate-in max-h-[90vh] overflow-y-auto">
+                <div class="flex justify-between items-center mb-3">
+                  <h3 class="font-bold text-lg text-amber-200">🏪 السوق والتجارة (رصيدك: ${r.money} ${mod.currency})</h3>
+                  <button id="close-rpg-modal" class="text-xs px-3 py-1 rounded bg-slate-800 cursor-pointer">إغلاق</button>
+                </div>
+                <div class="flex flex-col gap-2.5 mb-4">${rows}</div>
+                <div class="p-3 rounded-xl bg-amber-950/50 border border-amber-400/30 flex items-center justify-between gap-2 text-xs">
+                  <div>
+                    <div class="font-bold text-amber-200">متجرك الخاص (المستوى ${r.shopLevel})</div>
+                    <div class="text-slate-300">يدرّ ${r.shopLevel * 25} ${mod.currency} في كل جولة تلقائياً.</div>
+                  </div>
+                  <button id="upgrade-shop-btn" class="btn-primary px-3 py-2 rounded-lg cursor-pointer">
+                    فتح/ترقية (${80 + r.shopLevel * 60} ${mod.currency})
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+
+        if (r.modal === 'quran') {
+          const qt = RPG_QURAN_TASKS[r.quranIdx % RPG_QURAN_TASKS.length];
+          const opts = qt.opts.map((o, i) => `<button data-quran-opt="${i}" class="w-full text-right p-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/15 text-sm cursor-pointer">${o}</button>`).join('');
+          return `
+            <div class="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+              <div class="max-w-lg w-full bg-[#131b33] gold-border rounded-2xl p-5 animate-in">
+                <div class="flex justify-between items-center mb-3">
+                  <h3 class="font-bold text-lg text-amber-200">📖 حلقة حفظ القرآن (${qt.surah})</h3>
+                  <button id="close-rpg-modal" class="text-xs px-3 py-1 rounded bg-slate-800 cursor-pointer">إغلاق</button>
+                </div>
+                <p class="text-sm text-amber-100 leading-relaxed mb-4">${qt.prompt}</p>
+                <div class="flex flex-col gap-2">${opts}</div>
+              </div>
+            </div>
+          `;
+        }
+
+
+        if (r.modal === 'social') {
+          const npc = RPG_NPCS[r.npcIdx % RPG_NPCS.length];
+          return `
+            <div class="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+              <div class="max-w-lg w-full bg-[#131b33] gold-border rounded-2xl p-5 animate-in">
+                <div class="flex justify-between items-center mb-3">
+                  <h3 class="font-bold text-lg text-amber-200">🤝 التواصل وتطوير الشخصية</h3>
+                  <button id="close-rpg-modal" class="text-xs px-3 py-1 rounded bg-slate-800 cursor-pointer">إغلاق</button>
+                </div>
+                <div class="parchment-card rounded-xl p-4 mb-4">
+                  <div class="font-bold text-sm text-amber-900">${npc.name} (${npc.role})</div>
+                  <p class="text-xs sm:text-sm mt-1 leading-relaxed">${npc.msg}</p>
+                  <button id="next-npc-btn" class="mt-3 text-xs px-3 py-1 rounded bg-amber-900 text-amber-100 cursor-pointer">التحدث مع شخصية أخرى</button>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+                  <button id="upg-atk-btn" class="p-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-amber-400/30 cursor-pointer">
+                    <div class="font-bold text-amber-200">⚔️ قوة الصد (${r.attackPower})</div>
+                    <div class="text-slate-300 mt-1">ترقية: 50 ${mod.currency}</div>
+                  </button>
+                  <button id="upg-veh-btn" class="p-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-sky-400/30 cursor-pointer">
+                    <div class="font-bold text-sky-200">${mod.vehicleIcon} ${mod.vehicleName} (Lv${r.vehicleLevel})</div>
+                    <div class="text-slate-300 mt-1">ترقية: 65 ${mod.currency}</div>
+                  </button>
+                  <button id="heal-rpg-btn" class="p-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-emerald-400/30 cursor-pointer">
+                    <div class="font-bold text-emerald-200">❤️ استعادة الصحة</div>
+                    <div class="text-slate-300 mt-1">علاج كامل: 30 ${mod.currency}</div>
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+
+        return '';
+      }
+
+
+      function renderRpg() {
+        const r = state.rpg;
+        const mod = getCurrentMod();
+
+
+        if (r.deceased) {
+          return `
+            <main class="flex-1 scene-bg flex items-center justify-center p-4" style="background-image: url('${ASSETS.bgOasis}')">
+              <div class="scene-overlay absolute inset-0"></div>
+              <div class="relative z-10 max-w-lg w-full bg-[#121933]/95 gold-border rounded-2xl p-6 text-center animate-in">
+                <div class="text-4xl mb-3">📜</div>
+                <h2 class="text-2xl font-extrabold text-amber-200 mb-2">خُتمت رحلة العمر (سجل الأثر)</h2>
+                <p class="text-sm text-slate-300 mb-4">${r.health <= 0 ? 'انتهت الرحلة بعد نفاد الصحة في المواجهات.' : 'عشت عمراً حافلاً حتى سن الشيخوخة المشرفة!'}</p>
+                <div class="grid grid-cols-2 gap-2 text-xs mb-5">
+                  <div class="p-3 rounded-xl bg-slate-900/75 border border-white/10">العمر: <strong>${r.age} سنة</strong></div>
+                  <div class="p-3 rounded-xl bg-slate-900/75 border border-white/10">الثروة: <strong>${r.money} ${mod.currency}</strong></div>
+                  <div class="p-3 rounded-xl bg-slate-900/75 border border-white/10">الحفظ: <strong>${r.quranCount} سور</strong></div>
+                  <div class="p-3 rounded-xl bg-slate-900/75 border border-white/10">الأشرار المهزومون: <strong>${r.enemiesDefeated}</strong></div>
+                </div>
+                <button id="rpg-restart-life" class="btn-primary px-6 py-2.5 rounded-xl text-sm cursor-pointer">ابدأ حياة جديدة من الصفر</button>
+              </div>
+            </main>
+          `;
+        }
+
+
+        return `
+          <main class="flex-1 p-3 sm:p-5 max-w-5xl w-full mx-auto animate-in">
+            <div class="bg-[#121933]/95 gold-border rounded-2xl p-4">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-3 text-xs">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-200 font-bold">الجولة ${r.round} • العمر: ${r.age} (${r.stageName})</span>
+                  <span class="px-2.5 py-1 rounded-full bg-red-500/20 text-red-200">❤️ الصحة: <strong id="rpg-hp-el">${r.health}</strong></span>
+                  <span class="px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-200">💰 <strong id="rpg-money-el">${r.money}</strong> ${mod.currency}</span>
+                  <span class="px-2.5 py-1 rounded-full bg-sky-500/20 text-sky-200">📖 حفظ: ${r.quranCount}</span>
+                </div>
+                <div class="flex gap-2">
+                  <button id="rpg-open-mods" class="px-3 py-1 rounded-lg bg-purple-700/80 hover:bg-purple-600 text-white font-bold cursor-pointer">🧩 المودات (${mod.name})</button>
+                </div>
+              </div>
+
+
+              <div class="flex justify-center bg-[#090e1d] rounded-xl border border-amber-500/30 overflow-hidden mb-3">
+                <canvas id="rpg-canvas" class="block"></canvas>
+              </div>
+
+
+              <div class="flex flex-col sm:flex-row items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-2">
+                  <button id="rpg-attack-btn" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-xs cursor-pointer">⚔️ صدّ ومواجهة (Space)</button>
+                  <button id="rpg-vehicle-btn" class="px-4 py-2 rounded-xl bg-sky-700 hover:bg-sky-600 text-white font-bold text-xs cursor-pointer">
+                    ${r.inVehicle ? `ترجّل من ${mod.vehicleName}` : `${mod.vehicleIcon} ركوب ${mod.vehicleName}`}
+                  </button>
+                  <div id="rpg-zone-prompt" class="text-xs text-slate-300"></div>
+                </div>
+
+
+                <div class="grid grid-cols-3 gap-1.5 w-36 shrink-0" dir="ltr">
+                  <div></div>
+                  <button data-rpg-dpad="up" class="h-9 rounded-lg bg-slate-800 hover:bg-slate-700 border border-white/15 font-bold cursor-pointer">▲</button>
+                  <div></div>
+                  <button data-rpg-dpad="left" class="h-9 rounded-lg bg-slate-800 hover:bg-slate-700 border border-white/15 font-bold cursor-pointer">◀</button>
+                  <button data-rpg-dpad="down" class="h-9 rounded-lg bg-slate-800 hover:bg-slate-700 border border-white/15 font-bold cursor-pointer">▼</button>
+                  <button data-rpg-dpad="right" class="h-9 rounded-lg bg-slate-800 hover:bg-slate-700 border border-white/15 font-bold cursor-pointer">▶</button>
+                </div>
+              </div>
+            </div>
+            ${renderRpgModal()}
+          </main>
+        `;
+      }
+
+
+      function render() {
+        const app = document.getElementById('app');
+        if (!app) return;
+
+
+        let bodyHtml = '';
+        if (state.screen === 'intro') bodyHtml = renderIntro();
+        else if (state.screen === 'map') bodyHtml = renderMap();
+        else if (state.screen === 'ch1') bodyHtml = renderCh1();
+        else if (state.screen === 'ch2') bodyHtml = renderCh2();
+        else if (state.screen === 'ch3') bodyHtml = renderCh3();
+        else if (state.screen === 'ch4') bodyHtml = renderCh4();
+        else if (state.screen === 'ch5') bodyHtml = renderCh5();
+        else if (state.screen === 'rpg') bodyHtml = renderRpg();
+        else if (state.screen === 'memory') bodyHtml = renderMemoryLab();
+        else if (state.screen === 'ending') bodyHtml = renderEnding();
+
+
+        if (state.screen !== 'ch4') stopCh4Loop();
+        if (state.screen !== 'rpg') stopRpgLoop();
+        if (state.screen !== 'ch5' || state.ch5Mode !== 'blitz') stopCh5Timer();
+        app.innerHTML = (state.screen !== 'intro' ? renderHUD() : '') + bodyHtml;
+        attachEvents();
+        if (state.screen === 'ch4' && !state.progress.ch4Done) startCh4Engine();
+        if (state.screen === 'rpg' && !state.rpg.modal && !state.rpg.deceased) startRpgEngine();
+      }
+
+
+      function attachEvents() {
+        const startBtn = document.getElementById('start-game-btn');
+        if (startBtn) {
+          startBtn.addEventListener('click', () => {
+            Sound.play('success');
+            state.screen = 'map';
+            saveState();
+            render();
+          });
+        }
+
+
+        const resetAllBtn = document.getElementById('reset-all-btn');
+        if (resetAllBtn) {
+          resetAllBtn.addEventListener('click', () => {
+            Sound.play('click');
+            state = defaultState();
+            state.screen = 'map';
+            saveState();
+            render();
+            showToast('بدأ حفظ جديد للعبة.', 'info');
+          });
+        }
+
+
+        const muteBtn = document.getElementById('mute-btn');
+        if (muteBtn) {
+          muteBtn.addEventListener('click', () => {
+            Sound.muted = !Sound.muted;
+            if (!Sound.muted) Sound.play('click');
+            render();
+          });
+        }
+
+
+        const dismissCollapse = document.getElementById('dismiss-collapse');
+        if (dismissCollapse) {
+          dismissCollapse.addEventListener('click', () => {
+            state.collapseReason = null;
+            saveState();
+            render();
+          });
+        }
+
+
+        document.querySelectorAll('[data-nav]').forEach((el) => {
+          el.addEventListener('click', () => {
+            Sound.play('click');
+            state.screen = el.getAttribute('data-nav');
+            saveState();
+            render();
+          });
+        });
+
+
+        document.querySelectorAll('[data-chapter]').forEach((el) => {
+          el.addEventListener('click', () => {
+            Sound.play('click');
+            const ch = el.getAttribute('data-chapter');
+            if (ch === 'ch1') {
+              if (state.progress.ch1Done) state.ch1Index = 0;
+              state.ch1LastFeedback = null;
+            } else if (ch === 'ch2') {
+              if (state.progress.ch2Done) state.ch2Index = 0;
+              state.ch2LastResult = null;
+            } else if (ch === 'ch3') {
+              if (state.progress.ch3Done) {
+                state.ch3Stage = 'concepts';
+                state.ch3SolvedGroups = [];
+                state.ch3SelectedTiles = [];
+                state.ch3TileOrder = [];
+                state.ch3FillAnswers = { b1: '', b2: '', b3: '' };
+              }
+            }
+            if (ch === 'ch4' && state.progress.ch4Done) { state.ch4Built = []; state.progress.ch4Done = false; }
+            if (ch === 'ch5') { state.ch5Mode = 'menu'; }
+            state.screen = ch;
+            saveState();
+            render();
+          });
+        });
+
+
+        document.querySelectorAll('[data-ch1-choice]').forEach((el) => {
+          el.addEventListener('click', () => {
+            const side = el.getAttribute('data-ch1-choice');
+            const card = CH1_CARDS[state.ch1Index];
+            if (!card) return;
+            const effects = side === 'right' ? card.rightEffects : card.leftEffects;
+            const feedback = side === 'right' ? card.rightFeedback : card.leftFeedback;
+
+
+            if (side === 'left' && (effects.justice < 0 || effects.integrity < 0)) {
+              Sound.play('error');
+              recordMistake(card.id, 'موقف دروب القافلة: ' + card.speaker, card.memoryTip);
+            } else {
+              Sound.play('success');
+              state.score += 50;
+            }
+
+
+            state.minutesLeft = Math.max(0, state.minutesLeft - 15);
+            state.ch1LastFeedback = feedback;
+            state.ch1Index += 1;
+            if (!applyEffects(effects)) {
+              saveState();
+            }
+            render();
+          });
+        });
+
+
+        document.querySelectorAll('[data-ch2-opt]').forEach((el) => {
+          el.addEventListener('click', () => {
+            if (state.ch2LastResult) return;
+            const idx = Number(el.getAttribute('data-ch2-opt'));
+            const c = CH2_CASES[state.ch2Index];
+            if (!c) return;
+            const opt = c.options[idx];
+            state.ch2LastResult = {
+              chosenIdx: idx,
+              correct: opt.correct,
+              explain: opt.explain
+            };
+            state.minutesLeft = Math.max(0, state.minutesLeft - 15);
+            if (opt.correct) {
+              Sound.play('success');
+              state.score += c.reward.score;
+              applyEffects(c.reward);
+            } else {
+              Sound.play('error');
+              recordMistake(c.id, c.title, opt.explain);
+              applyEffects(c.penalty);
+            }
+            saveState();
+            render();
+          });
+        });
+
+
+        const ch2NextBtn = document.getElementById('ch2-next-btn');
+        if (ch2NextBtn) {
+          ch2NextBtn.addEventListener('click', () => {
+            Sound.play('click');
+            state.ch2Index += 1;
+            state.ch2LastResult = null;
+            saveState();
+            render();
+          });
+        }
+
+
+        document.querySelectorAll('[data-tile]').forEach((el) => {
+          el.addEventListener('click', () => {
+            Sound.play('click');
+            const word = el.getAttribute('data-tile');
+            const idx = state.ch3SelectedTiles.indexOf(word);
+            if (idx >= 0) {
+              state.ch3SelectedTiles.splice(idx, 1);
+            } else if (state.ch3SelectedTiles.length < 4) {
+              state.ch3SelectedTiles.push(word);
+            }
+            saveState();
+            render();
+          });
+        });
+
+
+        const checkConceptsBtn = document.getElementById('check-concepts-btn');
+        if (checkConceptsBtn) {
+          checkConceptsBtn.addEventListener('click', () => {
+            if (state.ch3SelectedTiles.length !== 4) return;
+            const matchedGroup = CH3_CONCEPTS.groups.find((g) =>
+              state.ch3SelectedTiles.every((w) => g.items.includes(w))
+            );
+            if (matchedGroup) {
+              Sound.play('success');
+              state.ch3SolvedGroups.push(matchedGroup.id);
+              state.ch3SelectedTiles = [];
+              state.score += 100;
+              showToast(`أحسنت! كشفت مجموعة: ${matchedGroup.title}`, 'success');
+            } else {
+              Sound.play('error');
+              state.ch3SelectedTiles = [];
+              state.minutesLeft = Math.max(0, state.minutesLeft - 10);
+              recordMistake('ch3_concepts', 'ربط مفاهيم بيت الحكمة', 'تأكد من جمع العناصر الأربعة التي تنتمي لنفس المجال (المعاملات، أدوات العلم، أو عمارة الواحة).');
+              showToast('المجموعة غير متطابقة! حاول مرة أخرى.', 'error');
+              checkLoopCollapse();
+            }
+            saveState();
+            render();
+          });
+        }
+
+
+        const goCh3Fill = document.getElementById('go-ch3-fill');
+        if (goCh3Fill) {
+          goCh3Fill.addEventListener('click', () => {
+            Sound.play('click');
+            state.ch3Stage = 'fill';
+            saveState();
+            render();
+          });
+        }
+
+
+        document.querySelectorAll('[data-bank-word]').forEach((el) => {
+          el.addEventListener('click', () => {
+            Sound.play('click');
+            const word = el.getAttribute('data-bank-word');
+            const emptyKey = ['b1', 'b2', 'b3'].find((k) => !state.ch3FillAnswers[k]);
+            if (emptyKey) {
+              state.ch3FillAnswers[emptyKey] = word;
+              saveState();
+              render();
+            }
+          });
+        });
+
+
+        document.querySelectorAll('[data-clear-blank]').forEach((el) => {
+          el.addEventListener('click', () => {
+            Sound.play('click');
+            const key = el.getAttribute('data-clear-blank');
+            state.ch3FillAnswers[key] = '';
+            saveState();
+            render();
+          });
+        });
+
+
+        const verifyScrollBtn = document.getElementById('verify-scroll-btn');
+        if (verifyScrollBtn) {
+          verifyScrollBtn.addEventListener('click', () => {
+            const ok =
+              state.ch3FillAnswers.b1 === 'العدل' &&
+              state.ch3FillAnswers.b2 === 'الأمانة' &&
+              state.ch3FillAnswers.b3 === 'الوقف';
+            if (ok) {
+              Sound.play('success');
+              state.progress.ch3Done = true;
+              state.score += 200;
+              state.screen = 'ending';
+              showToast('تم تفعيل الإسطرلاب بنجاح!', 'success');
+            } else {
+              Sound.play('error');
+              state.minutesLeft = Math.max(0, state.minutesLeft - 10);
+              recordMistake('ch3_scroll', 'وصية الشيخ المنصور', 'الترتيب الصحيح للمفاتيح الثلاثة هو: العدل، ثم الأمانة، ثم الوقف.');
+              showToast('هناك كلمة في غير موضعها الصحيح، راجع المعنى.', 'error');
+              checkLoopCollapse();
+            }
+            saveState();
+            render();
+          });
+        }
+
+
+        document.querySelectorAll('[data-solve-mistake]').forEach((el) => {
+          el.addEventListener('click', () => {
+            const id = el.getAttribute('data-solve-mistake');
+            const m = state.mistakes.find((x) => x.id === id);
+            if (m && !m.solved) {
+              Sound.play('success');
+              m.solved = true;
+              state.score += 25;
+              saveState();
+              render();
+              showToast('تم تثبيت الدرس في الذاكرة (+25 نقطة)', 'success');
+            }
+          });
+        });
+
+
+
+
+        // Chapter 4 D-Pad & Keyboard
+        document.querySelectorAll('[data-dpad]').forEach((btn) => {
+          const dir = btn.getAttribute('data-dpad');
+          btn.addEventListener('mousedown', () => { ch4Keys[dir] = true; });
+          btn.addEventListener('mouseup', () => { ch4Keys[dir] = false; });
+          btn.addEventListener('mouseleave', () => { ch4Keys[dir] = false; });
+          btn.addEventListener('touchstart', (e) => { e.preventDefault(); ch4Keys[dir] = true; }, { passive: false });
+          btn.addEventListener('touchend', () => { ch4Keys[dir] = false; });
+        });
+
+
+        // Chapter 5 Menu & Modes
+        const startBlitzBtn = document.getElementById('start-blitz-btn');
+        if (startBlitzBtn) {
+          startBlitzBtn.addEventListener('click', () => {
+            Sound.play('click');
+            state.ch5Mode = 'blitz';
+            state.ch5BlitzIndex = 0;
+            state.ch5BlitzTime = 60;
+            state.ch5BlitzCombo = 0;
+            state.ch5BlitzScore = 0;
+            state.ch5BlitzFinished = false;
+            saveState();
+            render();
+            stopCh5Timer();
+            ch5Timer = setInterval(() => {
+              if (state.screen !== 'ch5' || state.ch5Mode !== 'blitz') {
+                stopCh5Timer();
+                return;
+              }
+              state.ch5BlitzTime -= 1;
+              const tEl = document.getElementById('blitz-time-el');
+              if (tEl) tEl.textContent = String(Math.max(0, state.ch5BlitzTime));
+              if (state.ch5BlitzTime <= 0) {
+                state.ch5BlitzFinished = true;
+                stopCh5Timer();
+                saveState();
+                render();
+              }
+            }, 1000);
+          });
+        }
+
+
+        const startCouncilBtn = document.getElementById('start-council-btn');
+        if (startCouncilBtn) {
+          startCouncilBtn.addEventListener('click', () => {
+            Sound.play('click');
+            state.ch5Mode = 'council';
+            state.ch5CouncilIndex = 0;
+            state.ch5CouncilTurn = 1;
+            state.ch5CouncilP1 = 0;
+            state.ch5CouncilP2 = 0;
+            state.ch5CouncilFinished = false;
+            saveState();
+            render();
+          });
+        }
+
+
+        const ch5BackMenu = document.getElementById('ch5-back-menu');
+        if (ch5BackMenu) {
+          ch5BackMenu.addEventListener('click', () => {
+            Sound.play('click');
+            stopCh5Timer();
+            state.ch5Mode = 'menu';
+            saveState();
+            render();
+          });
+        }
+
+
+        document.querySelectorAll('[data-blitz-opt]').forEach((el) => {
+          el.addEventListener('click', () => {
+            const idx = Number(el.getAttribute('data-blitz-opt'));
+            const q = CH5_BLITZ_QUESTIONS[state.ch5BlitzIndex];
+            if (!q) return;
+            if (idx === q.a) {
+              Sound.play('success');
+              state.ch5BlitzCombo += 1;
+              const pts = 40 * state.ch5BlitzCombo;
+              state.ch5BlitzScore += pts;
+              state.score += pts;
+            } else {
+              Sound.play('error');
+              state.ch5BlitzCombo = 0;
+              recordMistake('ch5_b_' + state.ch5BlitzIndex, 'سباق الفجر: ' + q.q, 'الإجابة الصحيحة: ' + q.opts[q.a]);
+            }
+            state.ch5BlitzIndex += 1;
+            if (state.ch5BlitzIndex >= CH5_BLITZ_QUESTIONS.length) {
+              state.ch5BlitzFinished = true;
+            }
+            saveState();
+            render();
+          });
+        });
+
+
+        document.querySelectorAll('[data-council-opt]').forEach((el) => {
+          el.addEventListener('click', () => {
+            const idx = Number(el.getAttribute('data-council-opt'));
+            const q = CH5_COUNCIL_QUESTIONS[state.ch5CouncilIndex];
+            if (!q) return;
+            if (idx === q.a) {
+              Sound.play('success');
+              if (state.ch5CouncilTurn === 1) state.ch5CouncilP1 += 100;
+              else state.ch5CouncilP2 += 100;
+              state.score += 50;
+            } else {
+              Sound.play('error');
+            }
+            state.ch5CouncilTurn = state.ch5CouncilTurn === 1 ? 2 : 1;
+            state.ch5CouncilIndex += 1;
+            if (state.ch5CouncilIndex >= CH5_COUNCIL_QUESTIONS.length) {
+              state.ch5CouncilFinished = true;
+            }
+            saveState();
+            render();
+          });
+        });
+
+
+
+
+        const startRpgBtn = document.getElementById('start-rpg-btn');
+        if (startRpgBtn) {
+          startRpgBtn.addEventListener('click', () => {
+            Sound.play('success');
+            state.screen = 'rpg';
+            saveState();
+            render();
+          });
+        }
+
+
+        document.querySelectorAll('[data-rpg-dpad]').forEach((btn) => {
+          const dir = btn.getAttribute('data-rpg-dpad');
+          btn.addEventListener('mousedown', () => { rpgKeys[dir] = true; });
+          btn.addEventListener('mouseup', () => { rpgKeys[dir] = false; });
+          btn.addEventListener('mouseleave', () => { rpgKeys[dir] = false; });
+          btn.addEventListener('touchstart', (e) => { e.preventDefault(); rpgKeys[dir] = true; }, { passive: false });
+          btn.addEventListener('touchend', () => { rpgKeys[dir] = false; });
+        });
+
+
+        const rpgAtk = document.getElementById('rpg-attack-btn');
+        if (rpgAtk) rpgAtk.addEventListener('click', performRpgAttack);
+
+
+        const rpgVeh = document.getElementById('rpg-vehicle-btn');
+        if (rpgVeh) {
+          rpgVeh.addEventListener('click', () => {
+            Sound.play('click');
+            state.rpg.inVehicle = !state.rpg.inVehicle;
+            saveState();
+            render();
+          });
+        }
+
+
+        const rpgOpenMods = document.getElementById('rpg-open-mods');
+        if (rpgOpenMods) {
+          rpgOpenMods.addEventListener('click', () => {
+            Sound.play('click');
+            state.rpg.modal = 'mods';
+            saveState();
+            render();
+          });
+        }
+
+
+        const closeRpgModal = document.getElementById('close-rpg-modal');
+        if (closeRpgModal) {
+          closeRpgModal.addEventListener('click', () => {
+            Sound.play('click');
+            state.rpg.modal = null;
+            saveState();
+            render();
+          });
+        }
+
+
+        document.querySelectorAll('[data-select-mod]').forEach((el) => {
+          el.addEventListener('click', () => {
+            Sound.play('success');
+            state.rpg.modId = el.getAttribute('data-select-mod');
+            state.rpg.modal = null;
+            rollMarketPrices();
+            spawnRpgWave();
+            saveState();
+            render();
+            showToast('تم تفعيل المود الجديد!', 'success');
+          });
+        });
+
+
+        document.querySelectorAll('[data-buy-good]').forEach((el) => {
+          el.addEventListener('click', () => {
+            const gid = el.getAttribute('data-buy-good');
+            const price = state.rpg.marketPrices[gid];
+            if (state.rpg.money >= price) {
+              Sound.play('success');
+              state.rpg.money -= price;
+              state.rpg.inventory[gid] = (state.rpg.inventory[gid] || 0) + 1;
+              saveState();
+              render();
+            } else {
+              Sound.play('error');
+              showToast('الرصيد لا يكفي للشراء!', 'error');
+            }
+          });
+        });
+
+
+        document.querySelectorAll('[data-sell-good]').forEach((el) => {
+          el.addEventListener('click', () => {
+            const gid = el.getAttribute('data-sell-good');
+            if ((state.rpg.inventory[gid] || 0) > 0) {
+              Sound.play('success');
+              state.rpg.inventory[gid] -= 1;
+              state.rpg.money += state.rpg.marketPrices[gid];
+              state.score += 15;
+              saveState();
+              render();
+            } else {
+              Sound.play('error');
+              showToast('لا تملك هذه السلعة لبيعها!', 'error');
+            }
+          });
+        });
+
+
+        const upgShop = document.getElementById('upgrade-shop-btn');
+        if (upgShop) {
+          upgShop.addEventListener('click', () => {
+            const cost = 80 + state.rpg.shopLevel * 60;
+            if (state.rpg.money >= cost) {
+              Sound.play('success');
+              state.rpg.money -= cost;
+              state.rpg.shopLevel += 1;
+              saveState();
+              render();
+              showToast('تم تطوير متجرك الخاص!', 'success');
+            } else {
+              Sound.play('error');
+              showToast('الرصيد لا يكفي لتطوير المتجر.', 'error');
+            }
+          });
+        }
+
+
+        document.querySelectorAll('[data-quran-opt]').forEach((el) => {
+          el.addEventListener('click', () => {
+            const idx = Number(el.getAttribute('data-quran-opt'));
+            const qt = RPG_QURAN_TASKS[state.rpg.quranIdx % RPG_QURAN_TASKS.length];
+            if (idx === qt.a) {
+              Sound.play('success');
+              state.rpg.quranCount += 1;
+              state.rpg.reputation += 10;
+              state.rpg.health = Math.min(state.rpg.maxHealth, state.rpg.health + 15);
+              state.rpg.quranIdx += 1;
+              state.score += 60;
+              showToast('ما شاء الله! زاد حفظك وبركتك (+60 نقطة)', 'success');
+            } else {
+              Sound.play('error');
+              showToast('راجع الآية وحاول مرة أخرى.', 'error');
+            }
+            saveState();
+            render();
+          });
+        });
+
+
+        const nextNpc = document.getElementById('next-npc-btn');
+        if (nextNpc) {
+          nextNpc.addEventListener('click', () => {
+            Sound.play('click');
+            state.rpg.npcIdx += 1;
+            saveState();
+            render();
+          });
+        }
+
+
+        const upgAtk = document.getElementById('upg-atk-btn');
+        if (upgAtk) {
+          upgAtk.addEventListener('click', () => {
+            if (state.rpg.money >= 50) {
+              Sound.play('success');
+              state.rpg.money -= 50;
+              state.rpg.attackPower += 1;
+              saveState();
+              render();
+            } else {
+              Sound.play('error');
+              showToast('تحتاج 50 لترقية قوة الصد.', 'error');
+            }
+          });
+        }
+
+
+        const upgVeh = document.getElementById('upg-veh-btn');
+        if (upgVeh) {
+          upgVeh.addEventListener('click', () => {
+            if (state.rpg.money >= 65) {
+              Sound.play('success');
+              state.rpg.money -= 65;
+              state.rpg.vehicleLevel += 1;
+              saveState();
+              render();
+            } else {
+              Sound.play('error');
+              showToast('تحتاج 65 لترقية المركبة.', 'error');
+            }
+          });
+        }
+
+
+        const healRpg = document.getElementById('heal-rpg-btn');
+        if (healRpg) {
+          healRpg.addEventListener('click', () => {
+            if (state.rpg.money >= 30) {
+              Sound.play('success');
+              state.rpg.money -= 30;
+              state.rpg.health = state.rpg.maxHealth;
+              saveState();
+              render();
+            } else {
+              Sound.play('error');
+              showToast('تحتاج 30 لاستعادة الصحة.', 'error');
+            }
+          });
+        }
+
+
+        const restartLife = document.getElementById('rpg-restart-life');
+        if (restartLife) {
+          restartLife.addEventListener('click', () => {
+            Sound.play('click');
+            state.rpg = defaultState().rpg;
+            spawnRpgWave();
+            saveState();
+            render();
+          });
+        }
+
+
+        const playAgainBtn = document.getElementById('play-again-btn');
+        if (playAgainBtn) {
+          playAgainBtn.addEventListener('click', () => {
+            Sound.play('click');
+            triggerTimeLoop('بدأت دورة جديدة باختيارك لاكتشاف مسارات أخرى!');
+            state.collapseReason = null;
+            saveState();
+            render();
+          });
+        }
+      }
+
+
+
+
+      window.addEventListener('keydown', function (e) {
+        if (state.screen === 'rpg') {
+          if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) e.preventDefault();
+          if (e.key === ' ' || e.code === 'Space') performRpgAttack();
+          rpgKeys[e.key] = true;
+          rpgKeys[e.code] = true;
+        }
+        if (state.screen === 'ch4') {
+          if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+            e.preventDefault();
+          }
+          ch4Keys[e.key] = true;
+          ch4Keys[e.code] = true;
+        }
+      });
+
+
+      window.addEventListener('keyup', function (e) {
+        ch4Keys[e.key] = false;
+        ch4Keys[e.code] = false;
+        rpgKeys[e.key] = false;
+        rpgKeys[e.code] = false;
+      });
+
+
+      window.onload = function () {
+        render();
+      };
+    })();
+  </script>
+</body>
+</html>
